@@ -22,7 +22,7 @@ export default function Dashboard() {
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
 
-  const [budget, setBudget] = useState(null);
+  const [budget, setBudget] = useState([]);
   const [monthlyExpenses, setMonthlyExpenses] = useState([]);
 
   const [loading, setLoading] = useState(false);
@@ -163,6 +163,7 @@ export default function Dashboard() {
 
       try {
         const data = await getBudget(token);
+        console.log("BUDGET DATA:", data);
         setBudget(data?.error ? null : data);
       } catch (err) {
         console.error("Error loading budget:", err);
