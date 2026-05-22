@@ -10,6 +10,7 @@ import ExpenseFilters from "../components/ExpenseFilters";
 import DateFilters from "../components/DateFilters";
 import BudgetCard from "../components/BudgetCard";
 import LoadingCard from "../components/LoadingCard";
+import { exportExpensesToCsv } from "../utils/exportCsv";
 
 export default function Dashboard() {
   const { token, logout } = useContext(AuthContext);
@@ -232,6 +233,15 @@ export default function Dashboard() {
               refreshMonthlyExpenses();
             }}
           />
+        </div>
+
+        <div className="flex justify-end mb-4">
+          <button
+            onClick={() => exportExpensesToCsv(expenses)}
+            className="bg-gray-800 text-white px-4 py-2 rounded-lg hover:bg-gray-900 transition"
+          >
+            Export CSV
+          </button>
         </div>
 
         <div className="space-y-4">
