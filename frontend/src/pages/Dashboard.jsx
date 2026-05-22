@@ -1,5 +1,5 @@
 import { useEffect, useState, useContext, useCallback } from "react";
-import { getExpenses, getCategories } from "../api/api";
+import { getExpenses, getCategories, getBudget } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
 import AddExpense from "../components/AddExpense";
 import ExpenseItem from "../components/ExpenseItem";
@@ -7,6 +7,8 @@ import Stats from "../components/Stats";
 import ExpensesChart from "../components/ExpensesChart";
 import CategoryPieChart from "../components/CategoryPieChart";
 import ExpenseFilters from "../components/ExpenseFilters";
+import DateFilters from "../components/DateFilters";
+import BudgetCard from "../components/BudgetCard";
 import LoadingCard from "../components/LoadingCard";
 
 export default function Dashboard() {
@@ -15,7 +17,64 @@ export default function Dashboard() {
   const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState("");
+
+  const [selectedDateFilter, setSelectedDateFilter] = useState("all");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
+
+  const [budget, setBudget] = useState(null);
+
   const [loading, setLoading] = useState(false);
+
+  const getDateRange = useCallback(() => {
+    const today = new Date();
+    const formatDate = (date) => date.toISOString().split("T")[0];
+
+    if (selectedDateFilter === "today") {
+      const date = formatDate(today);
+      return { start_date: date, end_date: date };
+    }
+
+    if (selectedDateFilter === "week") {
+      const start = new Date(today);
+      const day = start.getDay();
+      const diff = day === 0 ? 6 : day - 1;
+      start.setDate(today.getDate() - diff);
+
+      return {
+        start_date: formatDate(start),
+        end_date: formatDate(today),
+      };
+    }
+
+    if (selectedDateFilter === "month") {
+      const start = new Date(today.getFullYear(), today.getMonth(), 1);
+
+      return {
+        start_date: formatDate(start),
+        end_date: formatDate(today),
+      };
+    }
+
+    if (selectedDateFilter === "last30") {
+      const start = new Date(today);
+      start.setDate(today.getDate() - 30);
+
+      return {
+        start_date: formatDate(start),
+        end_date: formatDate(today),
+      };
+    }
+
+    if (selectedDateFilter === "custom") {
+      return {
+        start_date: customStartDate || undefined,
+        end_date: customEndDate || undefined,
+      };
+    }
+
+    return {};
+  }, [selectedDateFilter, customStartDate, customEndDate]);
 
   const refreshExpenses = useCallback(
     async (categoryOverride = selectedCategory) => {
@@ -24,9 +83,13 @@ export default function Dashboard() {
       try {
         setLoading(true);
 
+        const dateRange = getDateRange();
+
         const data = await getExpenses(token, {
           category_id: categoryOverride || undefined,
+          ...dateRange,
         });
+
         console.log("FETCHED EXPENSES:", data);
 
         setExpenses(Array.isArray(data) ? data : []);
@@ -37,7 +100,7 @@ export default function Dashboard() {
         setLoading(false);
       }
     },
-    [token, selectedCategory],
+    [token, selectedCategory, getDateRange],
   );
 
   useEffect(() => {
@@ -47,8 +110,6 @@ export default function Dashboard() {
         setCategories(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Error loading categories:", err);
-      } finally {
-        setLoading(false);
       }
     };
 
@@ -56,18 +117,25 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    const loadExpenses = async () => {
+    if (token) {
+      refreshExpenses();
+    }
+  }, [token, refreshExpenses]);
+
+  useEffect(() => {
+    const loadBudget = async () => {
+      if (!token) return;
+
       try {
-        await refreshExpenses();
+        const data = await getBudget(token);
+        setBudget(data?.error ? null : data);
       } catch (err) {
-        console.error("Error loading expenses:", err);
+        console.error("Error loading budget:", err);
       }
     };
 
-    if (token) {
-      loadExpenses();
-    }
-  }, [token, refreshExpenses]);
+    loadBudget();
+  }, [token]);
 
   return (
     <div className="min-h-screen bg-gray-100">
@@ -95,8 +163,23 @@ export default function Dashboard() {
 
       <main className="max-w-4xl mx-auto px-4 py-5 md:p-6">
         <Stats expenses={expenses} />
+        <BudgetCard
+          budget={budget}
+          expenses={expenses}
+          token={token}
+          onBudgetUpdated={setBudget}
+        />
         <ExpensesChart expenses={expenses} />
         <CategoryPieChart expenses={expenses} />
+
+        <DateFilters
+          selectedDateFilter={selectedDateFilter}
+          setSelectedDateFilter={setSelectedDateFilter}
+          customStartDate={customStartDate}
+          setCustomStartDate={setCustomStartDate}
+          customEndDate={customEndDate}
+          setCustomEndDate={setCustomEndDate}
+        />
 
         <ExpenseFilters
           categories={categories}
@@ -106,9 +189,9 @@ export default function Dashboard() {
 
         <div className="bg-white rounded-xl shadow p-5 mb-6">
           <AddExpense
-            //categories={categories}
             onExpenseAdded={() => {
               setSelectedCategory("");
+              setSelectedDateFilter("all");
               refreshExpenses("");
             }}
           />

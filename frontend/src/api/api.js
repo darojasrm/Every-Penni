@@ -49,7 +49,13 @@ export const getExpenses = async (token, filters = {}) => {
     },
   });
 
-  return res.json();
+  const data = await res.json();
+
+  if (!res.ok) {
+    return { error: data.error || "Error loading expenses." };
+  }
+
+  return data;
 };
 export const createExpense = async (data, token) => {
   const res = await fetch(`${API_URL}/expenses`, {
@@ -89,4 +95,41 @@ export const deleteExpense = async (id, token) => {
 export const getCategories = async () => {
   const res = await fetch(`${API_URL}/categories`);
   return res.json();
+};
+
+// BUDGET  FUNCTIONS
+
+export const getBudget = async (token) => {
+  const res = await fetch(`${API_URL}/budgets`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    return { error: data.error || "Error loading budget." };
+  }
+
+  return data;
+};
+
+export const saveBudget = async (amount, token) => {
+  const res = await fetch(`${API_URL}/budgets`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ amount }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    return { error: data.error || "Error saving budget." };
+  }
+
+  return data;
 };

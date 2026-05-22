@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import expensesRoutes from "./src/routes/expenses.js";
 import authRoutes from "./src/routes/auth.js";
 import categoriesRoutes from "./src/routes/categories.js";
+import budgetRoutes from "./src/routes/budgets.js";
 
 dotenv.config();
 
@@ -52,3 +53,4 @@ app.listen(PORT, () => {
 app.use("/expenses", expensesRoutes);
 app.use("/auth", authRoutes);
 app.use("/categories", categoriesRoutes);
+app.use("/budgets", budgetRoutes);
