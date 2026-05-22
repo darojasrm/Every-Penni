@@ -23,6 +23,7 @@ export default function Dashboard() {
   const [customEndDate, setCustomEndDate] = useState("");
 
   const [budget, setBudget] = useState(null);
+  const [monthlyExpenses, setMonthlyExpenses] = useState([]);
 
   const [loading, setLoading] = useState(false);
 
@@ -76,6 +77,19 @@ export default function Dashboard() {
     return {};
   }, [selectedDateFilter, customStartDate, customEndDate]);
 
+  const getCurrentMonthRange = useCallback(() => {
+    const today = new Date();
+    const formatDate = (date) => date.toISOString().split("T")[0];
+
+    const start = new Date(today.getFullYear(), today.getMonth(), 1);
+    const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+
+    return {
+      start_date: formatDate(start),
+      end_date: formatDate(end),
+    };
+  }, []);
+
   const refreshExpenses = useCallback(
     async (categoryOverride = selectedCategory) => {
       if (!token) return;
@@ -103,6 +117,21 @@ export default function Dashboard() {
     [token, selectedCategory, getDateRange],
   );
 
+  const refreshMonthlyExpenses = useCallback(async () => {
+    if (!token) return;
+
+    try {
+      const monthRange = getCurrentMonthRange();
+
+      const data = await getExpenses(token, monthRange);
+
+      setMonthlyExpenses(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Error loading monthly expenses:", err);
+      setMonthlyExpenses([]);
+    }
+  }, [token, getCurrentMonthRange]);
+
   useEffect(() => {
     const loadCategories = async () => {
       try {
@@ -121,6 +150,12 @@ export default function Dashboard() {
       refreshExpenses();
     }
   }, [token, refreshExpenses]);
+
+  useEffect(() => {
+    if (token) {
+      refreshMonthlyExpenses();
+    }
+  }, [token, refreshMonthlyExpenses]);
 
   useEffect(() => {
     const loadBudget = async () => {
@@ -165,7 +200,7 @@ export default function Dashboard() {
         <Stats expenses={expenses} />
         <BudgetCard
           budget={budget}
-          expenses={expenses}
+          expenses={monthlyExpenses}
           token={token}
           onBudgetUpdated={setBudget}
         />
@@ -193,6 +228,7 @@ export default function Dashboard() {
               setSelectedCategory("");
               setSelectedDateFilter("all");
               refreshExpenses("");
+              refreshMonthlyExpenses();
             }}
           />
         </div>
@@ -211,7 +247,10 @@ export default function Dashboard() {
                 key={exp.id}
                 expense={exp}
                 categories={categories}
-                onRefresh={() => refreshExpenses()}
+                onRefresh={() => {
+                  refreshExpenses();
+                  refreshMonthlyExpenses();
+                }}
               />
             ))
           )}
