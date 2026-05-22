@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { saveBudget } from "../api/api";
 
 export default function BudgetCard({
@@ -10,6 +10,13 @@ export default function BudgetCard({
   const [amount, setAmount] = useState(budget?.amount || "");
   const [editing, setEditing] = useState(!budget);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (budget) {
+      setAmount(budget.amount || "");
+      setEditing(false);
+    }
+  }, [budget]);
 
   const monthlySpent = expenses.reduce(
     (sum, exp) => sum + Number(exp.amount),
@@ -51,13 +58,14 @@ export default function BudgetCard({
       : "bg-emerald-500";
 
   return (
-    <div className="bg-white rounded-xl shadow p-5 mb-6">
+    <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-5 mb-6 transition-colors">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-lg font-semibold text-gray-800">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
             Monthly Budget
           </h3>
-          <p className="text-sm text-gray-500">
+
+          <p className="text-sm text-gray-500 dark:text-gray-300">
             Track spending against your monthly limit.
           </p>
         </div>
@@ -65,7 +73,7 @@ export default function BudgetCard({
         {!editing && (
           <button
             onClick={() => setEditing(true)}
-            className="text-emerald-600 hover:underline text-sm font-medium"
+            className="text-emerald-600 dark:text-emerald-400 hover:underline text-sm font-medium"
           >
             Edit Budget
           </button>
@@ -78,7 +86,7 @@ export default function BudgetCard({
             type="number"
             min="0"
             placeholder="Enter monthly budget"
-            className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            className="w-full border border-gray-300 dark:border-gray-600 rounded-lg p-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
@@ -97,7 +105,7 @@ export default function BudgetCard({
                 setEditing(false);
                 setAmount(budget.amount);
               }}
-              className="bg-gray-200 text-gray-700 px-5 py-3 rounded-lg hover:bg-gray-300 transition"
+              className="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-5 py-3 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition"
             >
               Cancel
             </button>
@@ -115,7 +123,7 @@ export default function BudgetCard({
             />
           </div>
 
-          <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden">
             <div
               className={`${barColor} h-3 rounded-full transition-all`}
               style={{ width: `${progress}%` }}
@@ -125,10 +133,10 @@ export default function BudgetCard({
           <p
             className={`text-sm mt-3 ${
               isOverBudget
-                ? "text-red-600"
+                ? "text-red-600 dark:text-red-400"
                 : isNearLimit
-                  ? "text-yellow-600"
-                  : "text-gray-500"
+                  ? "text-yellow-600 dark:text-yellow-400"
+                  : "text-gray-500 dark:text-gray-300"
             }`}
           >
             {isOverBudget
@@ -145,11 +153,14 @@ export default function BudgetCard({
 
 function MiniStat({ label, value, danger = false }) {
   return (
-    <div className="bg-gray-50 rounded-lg p-4">
-      <p className="text-sm text-gray-500">{label}</p>
+    <div className="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 transition-colors">
+      <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
+
       <p
         className={`text-xl font-bold ${
-          danger ? "text-red-600" : "text-gray-800"
+          danger
+            ? "text-red-600 dark:text-red-400"
+            : "text-gray-800 dark:text-white"
         }`}
       >
         {value}

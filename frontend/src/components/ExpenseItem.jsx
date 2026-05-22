@@ -7,7 +7,7 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
 
   const [isEditing, setIsEditing] = useState(false);
   const [amount, setAmount] = useState(expense.amount);
-  const [description, setDescription] = useState(expense.description);
+  const [description, setDescription] = useState(expense.description || "");
   const [date, setDate] = useState(expense.expense_date);
   const [categoryId, setCategoryId] = useState(expense.category_id || "");
 
@@ -40,7 +40,7 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
     gray: "bg-gray-500",
     green: "bg-green-500",
     orange: "bg-orange-500",
-    black: "bg-black-500",
+    black: "bg-black",
   };
 
   const formatCurrency = (value) =>
@@ -49,35 +49,39 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
       currency: "CAD",
     }).format(value);
 
+  const inputClasses =
+    "w-full border border-gray-300 dark:border-gray-600 p-3 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors";
+
   return (
-    <div className="bg-white rounded-xl shadow p-4">
+    <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-4 transition-colors">
       {isEditing ? (
         <div className="flex flex-col gap-3 w-full">
           <input
-            className="w-full border p-3 rounded"
+            className={inputClasses}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
 
           <input
-            className="w-full border p-3 rounded"
+            className={inputClasses}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
 
           <input
-            className="w-full border p-3 rounded"
+            className={inputClasses}
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
 
           <select
-            className="w-full border p-3 rounded"
+            className={inputClasses}
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
           >
             <option value="">No category</option>
+
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
                 {cat.name}
@@ -87,14 +91,14 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
 
           <div className="flex flex-col sm:flex-row gap-2">
             <button
-              className="w-full sm:w-auto bg-green-500 text-white px-4 py-2 rounded"
+              className="w-full sm:w-auto bg-emerald-500 text-white px-4 py-2 rounded hover:bg-emerald-600 transition"
               onClick={handleUpdate}
             >
               Save
             </button>
 
             <button
-              className="w-full sm:w-auto bg-gray-400 text-white px-4 py-2 rounded"
+              className="w-full sm:w-auto bg-gray-400 dark:bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-500 dark:hover:bg-gray-600 transition"
               onClick={() => setIsEditing(false)}
             >
               Cancel
@@ -104,12 +108,14 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
       ) : (
         <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
           <div className="min-w-0">
-            <p className="font-semibold text-gray-800 break-words">
+            <p className="font-semibold text-gray-800 dark:text-white break-words">
               {expense.description || "No description"}
             </p>
 
             <div className="flex flex-wrap items-center gap-2 mt-1">
-              <p className="text-sm text-gray-500">{expense.expense_date}</p>
+              <p className="text-sm text-gray-500 dark:text-gray-300">
+                {expense.expense_date}
+              </p>
 
               {expense.category_name && (
                 <span
@@ -124,20 +130,20 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
           </div>
 
           <div className="flex flex-col sm:items-end gap-3">
-            <p className="text-lg font-bold text-gray-700">
+            <p className="text-lg font-bold text-gray-700 dark:text-gray-100">
               {formatCurrency(expense.amount)}
             </p>
 
             <div className="flex gap-4">
               <button
-                className="text-emerald-500 hover:underline"
+                className="text-emerald-500 dark:text-emerald-400 hover:underline"
                 onClick={() => setIsEditing(true)}
               >
                 Edit
               </button>
 
               <button
-                className="text-red-500 hover:underline"
+                className="text-red-500 dark:text-red-400 hover:underline"
                 onClick={handleDelete}
               >
                 Delete

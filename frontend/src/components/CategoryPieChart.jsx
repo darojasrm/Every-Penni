@@ -38,10 +38,18 @@ const CustomTooltip = ({ active, payload }) => {
     const item = payload[0];
 
     return (
-      <div className="bg-white p-2 rounded shadow">
-        <p className="font-semibold">{item.name}</p>
-        <p>${Number(item.value).toFixed(2)}</p>
-        <p>{((item.percent || 0) * 100).toFixed(1)}%</p>
+      <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 p-2 rounded shadow">
+        <p className="font-semibold text-gray-800 dark:text-white">
+          {item.name}
+        </p>
+
+        <p className="text-gray-700 dark:text-gray-300">
+          ${Number(item.value).toFixed(2)}
+        </p>
+
+        <p className="text-gray-500 dark:text-gray-400">
+          {((item.percent || 0) * 100).toFixed(1)}%
+        </p>
       </div>
     );
   }
@@ -54,16 +62,21 @@ export default function CategoryPieChart({ expenses }) {
 
   if (data.length === 0) {
     return (
-      <div className="bg-white p-4 rounded-xl shadow mb-6">
-        <h3 className="text-lg font-semibold mb-4">Spending by Category</h3>
-        <p className="text-gray-500">No category data yet</p>
+      <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow mb-6 transition-colors">
+        <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">
+          Spending by Category
+        </h3>
+
+        <p className="text-gray-500 dark:text-gray-300">No category data yet</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white p-4 rounded-xl shadow mb-6">
-      <h3 className="text-lg font-semibold mb-4">Spending by Category</h3>
+    <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow mb-6 transition-colors">
+      <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-white">
+        Spending by Category
+      </h3>
 
       <div className="w-full h-[260px] sm:h-[300px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -82,22 +95,27 @@ export default function CategoryPieChart({ expenses }) {
                 />
               ))}
             </Pie>
+
             <Tooltip content={<CustomTooltip />} />
           </PieChart>
         </ResponsiveContainer>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {data.map((entry, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <div
-                className="w-3 h-3 rounded-full"
-                style={{
-                  backgroundColor: chartColorMap[entry.color] || "#6b7280",
-                }}
-              />
-              <span className="text-sm text-gray-700">{entry.name}</span>
-            </div>
-          ))}
-        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-3">
+        {data.map((entry, index) => (
+          <div key={index} className="flex items-center gap-2">
+            <div
+              className="w-3 h-3 rounded-full"
+              style={{
+                backgroundColor: chartColorMap[entry.color] || "#6b7280",
+              }}
+            />
+
+            <span className="text-sm text-gray-700 dark:text-gray-300">
+              {entry.name}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );

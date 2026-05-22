@@ -25,7 +25,7 @@ export default function Dashboard() {
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
 
-  const [budget, setBudget] = useState([]);
+  const [budget, setBudget] = useState(null);
   const [monthlyExpenses, setMonthlyExpenses] = useState([]);
 
   const [loading, setLoading] = useState(false);
@@ -107,8 +107,6 @@ export default function Dashboard() {
           ...dateRange,
         });
 
-        console.log("FETCHED EXPENSES:", data);
-
         setExpenses(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Error loading expenses:", err);
@@ -166,7 +164,6 @@ export default function Dashboard() {
 
       try {
         const data = await getBudget(token);
-        console.log("BUDGET DATA:", data);
         setBudget(data?.error ? null : data);
       } catch (err) {
         console.error("Error loading budget:", err);
@@ -178,7 +175,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors">
-      <header className="bg-white dark:bg-gray-800 shadow-sm px-4 py-4 md:px-6 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
+      <header className="bg-white dark:bg-gray-800 shadow-sm px-4 py-4 md:px-6 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center transition-colors">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold shadow shrink-0">
             EP
@@ -194,10 +191,10 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <button
             onClick={toggleDarkMode}
-            className="w-full sm:w-auto bg-gray-200 dark:bg-gray-700 dark:text-white text-gray-800 px-4 py-2 rounded-lg hover:opacity-90 transition"
+            className="w-full sm:w-auto bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 rounded-lg hover:opacity-90 transition"
           >
             {darkMode ? "☀️ Light" : "🌙 Dark"}
           </button>
@@ -213,13 +210,16 @@ export default function Dashboard() {
 
       <main className="max-w-4xl mx-auto px-4 py-5 md:p-6">
         <Stats expenses={expenses} />
+
         <BudgetCard
           budget={budget}
           expenses={monthlyExpenses}
           token={token}
           onBudgetUpdated={setBudget}
         />
+
         <ExpensesChart expenses={expenses} />
+
         <CategoryPieChart expenses={expenses} />
 
         <DateFilters
@@ -237,7 +237,7 @@ export default function Dashboard() {
           setSelectedCategory={setSelectedCategory}
         />
 
-        <div className="bg-white rounded-xl shadow p-5 mb-6">
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-5 mb-6 transition-colors">
           <AddExpense
             onExpenseAdded={() => {
               setSelectedCategory("");
@@ -251,7 +251,7 @@ export default function Dashboard() {
         <div className="flex justify-end mb-4">
           <button
             onClick={() => exportExpensesToCsv(expenses)}
-            className="bg-gray-800 text-white px-4 py-2 rounded-lg hover:bg-gray-900 transition"
+            className="bg-gray-800 dark:bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-900 dark:hover:bg-gray-600 transition"
           >
             Export CSV
           </button>
@@ -261,9 +261,11 @@ export default function Dashboard() {
           {loading ? (
             <LoadingCard text="Loading expenses..." />
           ) : expenses.length === 0 ? (
-            <div className="text-center text-gray-500 py-10">
-              <p className="text-lg">No expenses yet</p>
-              <p className="text-sm">Start by adding your first expense 👇</p>
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow text-center text-gray-500 dark:text-gray-300 py-10 px-4 transition-colors">
+              <p className="text-lg font-medium">No expenses yet</p>
+              <p className="text-sm mt-1">
+                Start by adding your first expense 👇
+              </p>
             </div>
           ) : (
             expenses.map((exp) => (
