@@ -11,9 +11,11 @@ import DateFilters from "../components/DateFilters";
 import BudgetCard from "../components/BudgetCard";
 import LoadingCard from "../components/LoadingCard";
 import { exportExpensesToCsv } from "../utils/exportCsv";
+import { ThemeContext } from "../context/ThemeContext";
 
 export default function Dashboard() {
   const { token, logout } = useContext(AuthContext);
+  const { darkMode, toggleDarkMode } = useContext(ThemeContext);
 
   const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -175,27 +177,38 @@ export default function Dashboard() {
   }, [token]);
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <header className="bg-white shadow-sm px-4 py-4 md:px-6 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors">
+      <header className="bg-white dark:bg-gray-800 shadow-sm px-4 py-4 md:px-6 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold shadow shrink-0">
             EP
           </div>
 
           <div>
-            <h1 className="text-lg md:text-xl font-bold text-gray-800">
+            <h1 className="text-lg md:text-xl font-bold text-gray-800 dark:text-white">
               Every Penni
             </h1>
-            <p className="text-sm text-gray-500">Every penni counts.</p>
+            <p className="text-sm text-gray-500 dark:text-gray-300">
+              Every penni counts.
+            </p>
           </div>
         </div>
 
-        <button
-          onClick={logout}
-          className="w-full sm:w-auto bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition"
-        >
-          Logout
-        </button>
+        <div className="flex gap-3">
+          <button
+            onClick={toggleDarkMode}
+            className="w-full sm:w-auto bg-gray-200 dark:bg-gray-700 dark:text-white text-gray-800 px-4 py-2 rounded-lg hover:opacity-90 transition"
+          >
+            {darkMode ? "☀️ Light" : "🌙 Dark"}
+          </button>
+
+          <button
+            onClick={logout}
+            className="w-full sm:w-auto bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition"
+          >
+            Logout
+          </button>
+        </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-5 md:p-6">
