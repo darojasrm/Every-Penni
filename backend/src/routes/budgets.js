@@ -11,27 +11,15 @@ router.get("/", async (req, res) => {
   try {
     const userId = req.user.id;
 
-    const now = new Date();
-
-    const startDate = new Date(now.getFullYear(), now.getMonth(), 1)
-      .toISOString()
-      .split("T")[0];
-
-    const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-      .toISOString()
-      .split("T")[0];
-
     const result = await pool.query(
       `SELECT *
        FROM budgets
        WHERE user_id = $1
          AND period = 'monthly'
          AND category_id IS NULL
-         AND start_date = $2
-         AND end_date = $3
        ORDER BY created_at DESC
        LIMIT 1`,
-      [userId, startDate, endDate],
+      [userId],
     );
 
     res.json(result.rows[0] || null);
