@@ -1,9 +1,11 @@
 import { useContext, useMemo, useState } from "react";
 import { login, register } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
+import { ThemeContext } from "../context/ThemeContext";
 
 export default function AuthPage() {
   const { saveToken } = useContext(AuthContext);
+  const { darkMode, toggleDarkMode } = useContext(ThemeContext);
 
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
@@ -125,6 +127,16 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex items-center justify-center px-4 py-8 transition-colors">
       <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 sm:p-8 transition-colors">
+        <div className="flex justify-end mb-4">
+          <button
+            type="button"
+            onClick={toggleDarkMode}
+            className="bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 rounded-lg text-sm hover:opacity-90 transition"
+          >
+            {darkMode ? "☀️ Light" : "🌙 Dark"}
+          </button>
+        </div>
+
         <div className="mb-8 text-center">
           <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-xl font-bold shadow">
             EP

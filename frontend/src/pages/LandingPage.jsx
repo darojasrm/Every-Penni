@@ -1,7 +1,12 @@
+import { useContext } from "react";
+import { ThemeContext } from "../context/ThemeContext";
+
 export default function LandingPage({ onGetStarted }) {
+  const { darkMode, toggleDarkMode } = useContext(ThemeContext);
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">
-      <header className="max-w-6xl mx-auto px-4 py-6 flex justify-between items-center">
+      <header className="max-w-6xl mx-auto px-4 py-6 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold shadow">
             EP
@@ -12,12 +17,22 @@ export default function LandingPage({ onGetStarted }) {
           </h1>
         </div>
 
-        <button
-          onClick={onGetStarted}
-          className="bg-emerald-500 text-white px-4 py-2 rounded-lg hover:bg-emerald-600 transition"
-        >
-          Get Started
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={toggleDarkMode}
+            className="w-full sm:w-auto bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 rounded-lg hover:opacity-90 transition"
+          >
+            {darkMode ? "☀️ Light" : "🌙 Dark"}
+          </button>
+
+          <button
+            onClick={onGetStarted}
+            className="w-full sm:w-auto bg-emerald-500 text-white px-4 py-2 rounded-lg hover:bg-emerald-600 transition"
+          >
+            Get Started
+          </button>
+        </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-16">
@@ -96,6 +111,7 @@ export default function LandingPage({ onGetStarted }) {
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   Total Spent
                 </p>
+
                 <p className="text-3xl font-bold text-emerald-500">$842.35</p>
               </div>
 
@@ -147,6 +163,7 @@ function MiniCard({ label, value }) {
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-4 transition-colors">
       <p className="text-sm text-gray-500 dark:text-gray-400">{label}</p>
+
       <p className="text-xl font-bold text-gray-800 dark:text-white">{value}</p>
     </div>
   );
