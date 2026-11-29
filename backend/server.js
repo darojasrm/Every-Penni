@@ -8,6 +8,7 @@ import categoriesRoutes from "./src/routes/categories.js";
 import budgetRoutes from "./src/routes/budgets.js";
 import incomesRoutes from "./src/routes/incomes.js";
 import profileRoutes from "./src/routes/profile.js";
+import taxRoutes from "./src/routes/tax.js";
 
 dotenv.config();
 
@@ -67,6 +68,7 @@ app.use("/categories", categoriesRoutes);
 app.use("/budgets", budgetRoutes);
 app.use("/incomes", incomesRoutes);
 app.use("/profile", profileRoutes);
+app.use("/tax", taxRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Not found" });
