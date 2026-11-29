@@ -4,12 +4,16 @@ import Modal from "./ui/Modal";
 import { inputClass, labelClass } from "./ui/form";
 import MoneyInput from "./ui/MoneyInput";
 import { toLocalDateString } from "../utils/dates";
+import { formatCurrency } from "../utils/format";
+import { taxLabel } from "../utils/tax";
 
 const money = (value) => Math.round(Number(value) * 100) / 100;
 
 // Add (income = null) or edit a client payment. The amount is before GST/HST,
 // because that's the figure the $30,000 small-supplier threshold counts.
-export default function IncomeFormModal({ open, income, onClose, onSubmit, onDelete }) {
+// `chargedTax` = the user's province entry when they're registered (e.g. 13% HST),
+// used to offer a one-tap GST/HST amount. null = no suggestion.
+export default function IncomeFormModal({ open, income, chargedTax, onClose, onSubmit, onDelete }) {
   const isEdit = Boolean(income);
   const [amount, setAmount] = useState(income ? String(Number(income.amount)) : "");
   const [gst, setGst] = useState(
@@ -53,6 +57,13 @@ export default function IncomeFormModal({ open, income, onClose, onSubmit, onDel
 
   const clearError = () => setError("");
 
+  // e.g. $1,000 at 13% HST -> 130. Hidden until there's a valid amount.
+  const amountValue = Number(amount);
+  const suggestedTax =
+    chargedTax && amount !== "" && Number.isFinite(amountValue) && amountValue > 0
+      ? money(amountValue * chargedTax.rate)
+      : null;
+
   return (
     <Modal open={open} onClose={onClose} title={isEdit ? "Edit income" : "Add income"}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -87,9 +98,21 @@ export default function IncomeFormModal({ open, income, onClose, onSubmit, onDel
             />
           </div>
         </div>
-        <p className="-mt-2 text-xs text-stone-500 dark:text-stone-400">
-          Enter the amount before tax. Add GST/HST only if you charged it on the invoice.
-        </p>
+        <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-stone-500 dark:text-stone-400">
+          <p>Enter the amount before tax. Add GST/HST only if you charged it on the invoice.</p>
+          {suggestedTax !== null && (
+            <button
+              type="button"
+              onClick={() => {
+                setGst(String(suggestedTax));
+                clearError();
+              }}
+              className="shrink-0 rounded-md bg-brand-50 px-2 py-1 font-medium text-brand-800 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25"
+            >
+              Add {taxLabel(chargedTax)}: {formatCurrency(suggestedTax)}
+            </button>
+          )}
+        </div>
 
         <div>
           <label htmlFor="income-client" className={labelClass}>

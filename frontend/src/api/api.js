@@ -91,6 +91,13 @@ export const updateIncome = (id, data, token) =>
 export const deleteIncome = (id, token) =>
   request(`/incomes/${id}`, { method: "DELETE", token });
 
+// TAX PROFILE
+
+export const getProfile = (token) => request("/profile", { token });
+
+export const saveProfile = (data, token) =>
+  request("/profile", { method: "PUT", body: data, token });
+
 export const getCategories = (token) => request("/categories", { token });
 
 // BUDGET FUNCTIONS

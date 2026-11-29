@@ -22,13 +22,13 @@ export default function MonthMoney({ income, expenses, loading, onAddIncome }) {
               className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-300"
             >
               <Plus size={14} strokeWidth={2.5} />
-              Add income
+              Add<span className="hidden sm:inline"> income</span>
             </button>
           ) : (
             <span className="text-brand-700 dark:text-brand-300">{formatCurrency(income)}</span>
           )}
         </Stat>
-        <Stat label="Business costs" loading={loading}>
+        <Stat label="Business costs" shortLabel="Costs" loading={loading}>
           {formatCurrency(expenses)}
         </Stat>
         <Stat label="Earned" loading={loading}>
@@ -42,11 +42,19 @@ export default function MonthMoney({ income, expenses, loading, onAddIncome }) {
   );
 }
 
-function Stat({ label, loading, children }) {
+function Stat({ label, shortLabel, loading, children }) {
   return (
     <div className="px-4 py-3.5 sm:px-5">
       <dt className="text-xs text-stone-500 sm:text-sm dark:text-stone-400">
-        {label} <span className="hidden sm:inline">in {monthName()}</span>
+        {shortLabel ? (
+          <>
+            <span className="sm:hidden">{shortLabel}</span>
+            <span className="hidden sm:inline">{label}</span>
+          </>
+        ) : (
+          label
+        )}{" "}
+        <span className="hidden sm:inline">in {monthName()}</span>
       </dt>
       <dd className="mt-0.5 text-base font-semibold tracking-tight tabular-nums sm:text-xl">
         {loading ? <Skeleton className="mt-1 h-6 w-20" /> : children}

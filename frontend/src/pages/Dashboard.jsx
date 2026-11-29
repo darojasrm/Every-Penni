@@ -11,6 +11,8 @@ import {
   getIncomes,
   updateExpense,
   updateIncome,
+  getProfile,
+  saveProfile,
 } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -24,6 +26,8 @@ import ExpenseList, { EmptyState } from "../components/ExpenseList";
 import IncomeList from "../components/IncomeList";
 import ExpenseFormModal from "../components/ExpenseFormModal";
 import IncomeFormModal from "../components/IncomeFormModal";
+import TaxProfileModal from "../components/TaxProfileModal";
+import { chargedTax } from "../utils/tax";
 import { exportExpensesToCsv, exportIncomesToCsv } from "../utils/exportCsv";
 import { businessAmount } from "../utils/business";
 import { DATE_FILTERS, getRangeForFilter, toLocalDateString } from "../utils/dates";
@@ -115,6 +119,10 @@ export default function Dashboard() {
   const [budget, setBudget] = useState(null);
   const [budgetLoading, setBudgetLoading] = useState(true);
 
+  // { province, gst_hst_registered } once loaded; null while loading or if it failed.
+  const [profile, setProfile] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+
   // { kind: "expense" | "income", item: null (add) or {...} (edit) }, or null = closed
   const [form, setForm] = useState(null);
 
@@ -162,6 +170,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (!token) return;
     getCategories(token).then((data) => setCategories(Array.isArray(data) ? data : []));
+    getProfile(token).then((data) => setProfile(data?.error ? null : data));
     getBudget(token).then((data) => {
       setBudget(data?.error ? null : data);
       setBudgetLoading(false);
@@ -261,9 +270,29 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader onAddExpense={() => openAdd("expense")} onAddIncome={() => openAdd("income")} />
+      <AppHeader
+        onAddExpense={() => openAdd("expense")}
+        onAddIncome={() => openAdd("income")}
+        onOpenTaxProfile={() => setProfileOpen(true)}
+      />
 
       <main className="mx-auto max-w-5xl space-y-4 px-4 pt-5 pb-28 sm:pb-12">
+        {profile && !profile.province && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-3.5 text-sm text-brand-900 dark:border-brand-800 dark:bg-brand-500/10 dark:text-brand-100">
+            <p>
+              <span className="font-medium">Set your province</span> so Every Penni can track
+              GST/HST the way it works where you live.
+            </p>
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              className="rounded-lg bg-brand-600 px-3.5 py-2 font-medium text-white hover:bg-brand-700"
+            >
+              Set up tax profile
+            </button>
+          </div>
+        )}
+
         <MonthMoney
           income={month.incomeTotal}
           expenses={month.expenses.reduce((s, e) => s + businessAmount(e), 0)}
@@ -346,9 +375,24 @@ export default function Dashboard() {
         key={`income-${form?.kind === "income" ? form.item?.id || "new" : "closed"}`}
         open={form?.kind === "income"}
         income={form?.kind === "income" ? form.item : null}
+        chargedTax={chargedTax(profile)}
         onClose={() => setForm(null)}
         onSubmit={handleSubmit}
         onDelete={handleDelete}
+      />
+      <TaxProfileModal
+        key={profileOpen ? "profile-open" : "profile-closed"}
+        open={profileOpen}
+        profile={profile}
+        onClose={() => setProfileOpen(false)}
+        onSave={async (values) => {
+          const data = await saveProfile(values, token);
+          if (data?.error) return { error: data.error };
+          setProfile(data);
+          setProfileOpen(false);
+          showToast("Tax profile saved");
+          return {};
+        }}
       />
     </div>
   );
