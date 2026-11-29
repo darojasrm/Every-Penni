@@ -3,31 +3,56 @@ import pool from "../config/db.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
+import { rateLimit } from "../middleware/rateLimit.js";
+import { isValidEmail } from "../utils/validate.js";
 
 dotenv.config();
 const router = express.Router();
 const SALT_ROUNDS = 10;
+const PASSWORD_MIN = 6;
+// bcrypt only uses the first 72 bytes; reject longer input instead of silently truncating.
+const PASSWORD_MAX = 72;
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "1h";
+
+// 10 attempts per 15 minutes per IP on login/register.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: "Too many attempts. Please wait a few minutes and try again.",
+});
+
+const normalizeEmail = (email) =>
+  typeof email === "string" ? email.trim().toLowerCase() : "";
 
 // REGISTER
-router.post("/register", async (req, res) => {
+router.post("/register", authLimiter, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const { password } = req.body ?? {};
+
     if (!email || !password)
       return res.status(400).json({ error: "Email and password required" });
 
-    if (password.length < 6) {
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ error: "Please enter a valid email." });
+    }
+
+    if (
+      typeof password !== "string" ||
+      password.length < PASSWORD_MIN ||
+      Buffer.byteLength(password) > PASSWORD_MAX
+    ) {
       return res.status(400).json({
-        error: "Password must be at least 6 characters long.",
+        error: `Password must be between ${PASSWORD_MIN} and ${PASSWORD_MAX} characters long.`,
       });
     }
 
-    // Check if user already exists
-    const existingUser = await pool.query(
-      "SELECT id FROM users WHERE email = $1",
+    // Older accounts may have been stored with mixed case ("Ana@Mail.com").
+    const existing = await pool.query(
+      "SELECT 1 FROM users WHERE LOWER(email) = $1 LIMIT 1",
       [email],
     );
-
-    if (existingUser.rows.length > 0) {
+    if (existing.rows.length > 0) {
       return res.status(409).json({
         error: "An account with this email already exists.",
       });
@@ -35,11 +60,19 @@ router.post("/register", async (req, res) => {
 
     const hashed = await bcrypt.hash(password, SALT_ROUNDS);
 
-    // Insert new user
+    // ON CONFLICT avoids a race between "check exists" and "insert".
     const result = await pool.query(
-      `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, created_at`,
+      `INSERT INTO users (email, password_hash) VALUES ($1, $2)
+       ON CONFLICT (email) DO NOTHING
+       RETURNING id, email, created_at`,
       [email, hashed],
     );
+
+    if (result.rows.length === 0) {
+      return res.status(409).json({
+        error: "An account with this email already exists.",
+      });
+    }
 
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -49,13 +82,20 @@ router.post("/register", async (req, res) => {
 });
 
 // LOGIN
-router.post("/login", async (req, res) => {
+router.post("/login", authLimiter, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = normalizeEmail(req.body?.email);
+    const { password } = req.body ?? {};
 
-    const userRes = await pool.query("SELECT * FROM users WHERE email=$1", [
-      email,
-    ]);
+    if (!email || typeof password !== "string" || !password) {
+      return res.status(400).json({ error: "Invalid credentials" });
+    }
+
+    // Older accounts may have been stored with mixed case.
+    const userRes = await pool.query(
+      "SELECT id, email, password_hash FROM users WHERE LOWER(email) = $1 LIMIT 1",
+      [email],
+    );
     const user = userRes.rows[0];
     if (!user) return res.status(400).json({ error: "Invalid credentials" });
 
@@ -65,7 +105,7 @@ router.post("/login", async (req, res) => {
     const token = jwt.sign(
       { id: user.id, email: user.email },
       process.env.JWT_SECRET,
-      { expiresIn: "1h" },
+      { expiresIn: JWT_EXPIRES_IN },
     );
 
     res.json({ token });

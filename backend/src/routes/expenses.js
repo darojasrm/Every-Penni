@@ -1,33 +1,83 @@
 import express from "express";
 import pool from "../config/db.js";
 import { authenticateToken } from "../middleware/auth.js";
-
-// Add middleware to all routes
+import {
+  isUuid,
+  isValidDate,
+  parseAmount,
+  parseNonNegativeInt,
+} from "../utils/validate.js";
 
 const router = express.Router();
 
+// Add middleware to all routes
 router.use(authenticateToken);
+
+const MAX_DESCRIPTION = 500;
+const MAX_PAGE_SIZE = 1000;
+
+// Validates the body shared by POST and PUT. Returns { error } or { values }.
+const validateExpenseBody = async (body, userId) => {
+  const { category_id, amount, description, expense_date } = body ?? {};
+
+  const parsedAmount = parseAmount(amount);
+  if (parsedAmount === null) {
+    return { error: "amount must be a number between 0 and 99,999,999.99" };
+  }
+
+  if (!isValidDate(expense_date)) {
+    return { error: "expense_date must be a valid date (YYYY-MM-DD)" };
+  }
+
+  if (description != null && typeof description !== "string") {
+    return { error: "description must be text" };
+  }
+  if (description && description.length > MAX_DESCRIPTION) {
+    return { error: `description must be at most ${MAX_DESCRIPTION} characters` };
+  }
+
+  let categoryId = null;
+  if (category_id) {
+    if (!isUuid(category_id)) return { error: "Invalid category" };
+
+    // Only default categories or the user's own may be used.
+    const cat = await pool.query(
+      "SELECT id FROM categories WHERE id = $1 AND (user_id IS NULL OR user_id = $2)",
+      [category_id, userId],
+    );
+    if (cat.rows.length === 0) return { error: "Invalid category" };
+    categoryId = category_id;
+  }
+
+  return {
+    values: {
+      categoryId,
+      amount: parsedAmount,
+      description: description?.trim() || null,
+      expenseDate: expense_date,
+    },
+  };
+};
 
 // POST --- CREATE expense
 router.post("/", async (req, res) => {
   try {
-    const { category_id, amount, description, expense_date } = req.body;
-
-    // Get user from JWT
     const user_id = req.user.id;
 
-    // Basic validation
-    if (!amount || !expense_date) {
-      return res
-        .status(400)
-        .json({ error: "amount and expense_date are required" });
-    }
+    const { error, values } = await validateExpenseBody(req.body, user_id);
+    if (error) return res.status(400).json({ error });
 
     const result = await pool.query(
       `INSERT INTO expenses (user_id, category_id, amount, description, expense_date)
        VALUES ($1, $2, $3, $4, $5)
        RETURNING *`,
-      [user_id, category_id || null, amount, description || null, expense_date],
+      [
+        user_id,
+        values.categoryId,
+        values.amount,
+        values.description,
+        values.expenseDate,
+      ],
     );
 
     res.status(201).json(result.rows[0]);
@@ -37,9 +87,7 @@ router.post("/", async (req, res) => {
   }
 });
 
-// GET -- READ all expenses for a user
-// GET -- READ expenses with filters and pagination
-// GET -- READ expenses
+// GET -- READ expenses with filters, sorting and pagination
 router.get("/", async (req, res) => {
   try {
     const {
@@ -53,59 +101,71 @@ router.get("/", async (req, res) => {
     } = req.query;
     const user_id = req.user.id; // taken from JWT
 
+    if (category_id && !isUuid(category_id)) {
+      return res.status(400).json({ error: "Invalid category_id" });
+    }
+    if (start_date && !isValidDate(start_date)) {
+      return res.status(400).json({ error: "Invalid start_date" });
+    }
+    if (end_date && !isValidDate(end_date)) {
+      return res.status(400).json({ error: "Invalid end_date" });
+    }
+
+    const parsedLimit = parseNonNegativeInt(limit, MAX_PAGE_SIZE);
+    const parsedOffset = parseNonNegativeInt(offset);
+    if (parsedLimit === null || parsedOffset === null) {
+      return res
+        .status(400)
+        .json({ error: "limit and offset must be non-negative integers" });
+    }
+
     let query = `
-      SELECT 
-    e.id,
-    e.user_id,
-    e.category_id,
-    e.amount,
-    e.description,
-    e.expense_date,
-    e.created_at,
-    e.updated_at,
-    c.name AS category_name,
-    c.color
-  FROM expenses e
-  LEFT JOIN categories c ON e.category_id = c.id
-  WHERE e.user_id = $1
+      SELECT
+        e.id,
+        e.user_id,
+        e.category_id,
+        e.amount,
+        e.description,
+        e.expense_date,
+        e.created_at,
+        e.updated_at,
+        c.name AS category_name,
+        c.color
+      FROM expenses e
+      LEFT JOIN categories c ON e.category_id = c.id
+      WHERE e.user_id = $1
     `;
 
     const params = [user_id];
-    let paramIndex = 2;
 
     // Filters
     if (category_id) {
-      query += ` AND e.category_id = $${paramIndex}`;
       params.push(category_id);
-      paramIndex++;
+      query += ` AND e.category_id = $${params.length}`;
     }
     if (start_date) {
-      query += ` AND e.expense_date >= $${paramIndex}`;
       params.push(start_date);
-      paramIndex++;
+      query += ` AND e.expense_date >= $${params.length}`;
     }
     if (end_date) {
-      query += ` AND e.expense_date <= $${paramIndex}`;
       params.push(end_date);
-      paramIndex++;
+      query += ` AND e.expense_date <= $${params.length}`;
     }
 
-    // Sorting
+    // Sorting (whitelisted, so safe to interpolate)
     const allowedSort = ["expense_date", "amount", "created_at"];
     const sortColumn = allowedSort.includes(sort_by) ? sort_by : "expense_date";
     const sortDirection = sort_order === "asc" ? "ASC" : "DESC";
-    query += ` ORDER BY e.${sortColumn} ${sortDirection}`;
+    query += ` ORDER BY e.${sortColumn} ${sortDirection}, e.created_at DESC`;
 
     // Pagination
-    if (limit) {
-      query += ` LIMIT $${paramIndex}`;
-      params.push(Number(limit));
-      paramIndex++;
+    if (parsedLimit !== undefined) {
+      params.push(parsedLimit);
+      query += ` LIMIT $${params.length}`;
     }
-    if (offset) {
-      query += ` OFFSET $${paramIndex}`;
-      params.push(Number(offset));
-      paramIndex++;
+    if (parsedOffset !== undefined) {
+      params.push(parsedOffset);
+      query += ` OFFSET $${params.length}`;
     }
 
     const result = await pool.query(query, params);
@@ -122,20 +182,14 @@ router.put("/:id", async (req, res) => {
     const expenseId = req.params.id;
     const user_id = req.user.id;
 
-    const { category_id, amount, description, expense_date } = req.body;
-
-    // Check if expense belongs to user
-    const existing = await pool.query(
-      "SELECT * FROM expenses WHERE id = $1 AND user_id = $2",
-      [expenseId, user_id],
-    );
-
-    if (existing.rows.length === 0) {
-      return res
-        .status(404)
-        .json({ error: "Expense not found or unauthorized" });
+    if (!isUuid(expenseId)) {
+      return res.status(404).json({ error: "Expense not found or unauthorized" });
     }
 
+    const { error, values } = await validateExpenseBody(req.body, user_id);
+    if (error) return res.status(400).json({ error });
+
+    // Ownership check and update in one statement.
     const result = await pool.query(
       `UPDATE expenses
        SET category_id = $1,
@@ -143,16 +197,21 @@ router.put("/:id", async (req, res) => {
            description = $3,
            expense_date = $4,
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = $5
+       WHERE id = $5 AND user_id = $6
        RETURNING *`,
       [
-        category_id || null,
-        amount,
-        description || null,
-        expense_date,
+        values.categoryId,
+        values.amount,
+        values.description,
+        values.expenseDate,
         expenseId,
+        user_id,
       ],
     );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Expense not found or unauthorized" });
+    }
 
     res.json(result.rows[0]);
   } catch (err) {
@@ -167,15 +226,17 @@ router.delete("/:id", async (req, res) => {
     const expenseId = req.params.id;
     const user_id = req.user.id;
 
+    if (!isUuid(expenseId)) {
+      return res.status(404).json({ error: "Expense not found or unauthorized" });
+    }
+
     const result = await pool.query(
-      "DELETE FROM expenses WHERE id = $1 AND user_id = $2 RETURNING *",
+      "DELETE FROM expenses WHERE id = $1 AND user_id = $2 RETURNING id",
       [expenseId, user_id],
     );
 
     if (result.rows.length === 0) {
-      return res
-        .status(404)
-        .json({ error: "Expense not found or unauthorized" });
+      return res.status(404).json({ error: "Expense not found or unauthorized" });
     }
 
     res.json({ message: "Expense deleted successfully" });
@@ -184,4 +245,5 @@ router.delete("/:id", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+
 export default router;

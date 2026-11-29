@@ -9,44 +9,40 @@ import budgetRoutes from "./src/routes/budgets.js";
 
 dotenv.config();
 
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is not set. Refusing to start.");
+  process.exit(1);
+}
+
 const app = express();
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "https://every-penni.vercel.app",
-];
+// Render (and most hosts) sit behind one proxy; needed so req.ip is the real
+// client IP for the login rate limiter.
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// Comma-separated list in CORS_ORIGINS overrides the defaults.
+const allowedOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(",").map((o) => o.trim())
+  : ["http://localhost:5173", "https://every-penni.vercel.app"];
 
 // MIDDLEWARE
 app.use(
   cors({
     origin: (origin, callback) => {
-      console.log("Request origin:", origin);
+      // Requests without Origin (curl, health checks) are allowed; auth still applies.
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-
-      return callback(new Error(`Not allowed by CORS: ${origin}`));
+      return callback(null, false);
     },
-    credentials: true,
-  }),
-);
-app.use(
-  cors({
-    origin: true,
-    credentials: true,
   }),
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 
 app.get("/", (req, res) => {
   res.send("API is running 🚀");
-});
-
-const PORT = process.env.PORT || 3000;
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
 });
 
 // ROUTES
@@ -54,3 +50,23 @@ app.use("/expenses", expensesRoutes);
 app.use("/auth", authRoutes);
 app.use("/categories", categoriesRoutes);
 app.use("/budgets", budgetRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
+// Last-resort error handler (bad JSON body, unexpected errors).
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Invalid JSON body" });
+  }
+  console.error(err);
+  res.status(500).json({ error: "Server error" });
+});
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
