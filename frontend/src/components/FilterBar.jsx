@@ -14,6 +14,7 @@ export default function FilterBar({
   onCategoryChange,
   onExport,
   canExport,
+  showCategory = true,
 }) {
   return (
     <div className="space-y-3">
@@ -40,22 +41,26 @@ export default function FilterBar({
         </div>
 
         <div className="ml-auto flex items-center gap-2">
-          <label htmlFor="category-filter" className="sr-only">
-            Category
-          </label>
-          <select
-            id="category-filter"
-            value={categoryId}
-            onChange={(e) => onCategoryChange(e.target.value)}
-            className={fieldClass}
-          >
-            <option value="">All categories</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
+          {showCategory && (
+            <>
+              <label htmlFor="category-filter" className="sr-only">
+                Category
+              </label>
+              <select
+                id="category-filter"
+                value={categoryId}
+                onChange={(e) => onCategoryChange(e.target.value)}
+                className={fieldClass}
+              >
+                <option value="">All categories</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <button
             type="button"
             onClick={onExport}
