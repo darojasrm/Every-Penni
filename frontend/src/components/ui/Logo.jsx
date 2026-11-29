@@ -14,7 +14,7 @@ export default function Logo({ size = "md", showName = true }) {
         <Coins size={icon} strokeWidth={2} />
       </div>
       {showName && (
-        <span className={`${text} font-semibold tracking-tight text-stone-900 dark:text-white`}>
+        <span className={`${text} whitespace-nowrap font-semibold tracking-tight text-stone-900 dark:text-white`}>
           Every Penni
         </span>
       )}

@@ -6,16 +6,25 @@ import Dashboard from "./pages/Dashboard";
 
 function App() {
   const { token, sessionExpired } = useContext(AuthContext);
-  const [showAuth, setShowAuth] = useState(false);
+  // null = landing page, "login" or "signup" = auth page opened on that tab.
+  const [authMode, setAuthMode] = useState(null);
 
   if (token) {
     return <Dashboard />;
   }
-  if (showAuth || sessionExpired) {
-    return <AuthPage />;
+  if (authMode || sessionExpired) {
+    return (
+      <AuthPage
+        key={authMode || "login"}
+        initialMode={authMode || "login"}
+        onBack={sessionExpired ? undefined : () => setAuthMode(null)}
+      />
+    );
   }
 
-  return <LandingPage onGetStarted={() => setShowAuth(true)} />;
+  return (
+    <LandingPage onGetStarted={() => setAuthMode("signup")} onLogIn={() => setAuthMode("login")} />
+  );
 }
 
 export default App;

@@ -2,14 +2,14 @@ import { useContext, useMemo, useState } from "react";
 import { login, register } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
 import { ThemeContext } from "../context/ThemeContext";
-import { Moon, Sun } from "lucide-react";
+import { ArrowLeft, Moon, Sun } from "lucide-react";
 import Logo from "../components/ui/Logo";
 
-export default function AuthPage() {
+export default function AuthPage({ initialMode = "login", onBack }) {
   const { saveToken, sessionExpired } = useContext(AuthContext);
   const { darkMode, toggleDarkMode } = useContext(ThemeContext);
 
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -131,7 +131,19 @@ export default function AuthPage() {
   return (
     <div className="min-h-screen bg-stone-100 dark:bg-stone-900 flex items-center justify-center px-4 py-8 transition-colors">
       <div className="w-full max-w-md bg-white dark:bg-stone-800 rounded-2xl shadow-lg p-6 sm:p-8 transition-colors">
-        <div className="flex justify-end mb-4">
+        <div className="flex items-center justify-between mb-4">
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-700"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              Back
+            </button>
+          ) : (
+            <span />
+          )}
           <button
             type="button"
             onClick={toggleDarkMode}
@@ -147,7 +159,7 @@ export default function AuthPage() {
           <Logo size="lg" />
 
           <p className="text-stone-500 dark:text-stone-300 mt-3">
-            Every penni counts.
+            {isLogin ? "Welcome back." : "Free during early access. No card needed."}
           </p>
         </div>
 
