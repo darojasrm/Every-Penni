@@ -1,13 +1,13 @@
-export const calculateStats = (expenses) => {
-  const now = new Date();
+import { currentMonthKey } from "./dates";
 
-  const thisMonthExpenses = expenses.filter((exp) => {
-    const date = new Date(exp.expense_date);
-    return (
-      date.getMonth() === now.getMonth() &&
-      date.getFullYear() === now.getFullYear()
-    );
-  });
+export const calculateStats = (expenses) => {
+  // expense_date is "YYYY-MM-DD"; compare the "YYYY-MM" prefix as text so the
+  // browser's time zone can't move an expense into another month.
+  const month = currentMonthKey();
+
+  const thisMonthExpenses = expenses.filter((exp) =>
+    String(exp.expense_date).startsWith(month),
+  );
 
   if (thisMonthExpenses.length === 0) {
     return { total: 0, count: 0, average: 0 };

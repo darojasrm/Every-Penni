@@ -1,6 +1,7 @@
 import { useState, useContext } from "react";
 import { updateExpense, deleteExpense } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
+import { formatCurrency } from "../utils/format";
 
 export default function ExpenseItem({ expense, categories, onRefresh }) {
   const { token } = useContext(AuthContext);
@@ -11,8 +12,11 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
   const [date, setDate] = useState(expense.expense_date);
   const [categoryId, setCategoryId] = useState(expense.category_id || "");
 
+  const [busy, setBusy] = useState(false);
+
   const handleUpdate = async () => {
-    await updateExpense(
+    setBusy(true);
+    const data = await updateExpense(
       expense.id,
       {
         amount: parseFloat(amount),
@@ -22,13 +26,30 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
       },
       token,
     );
+    setBusy(false);
+
+    if (data?.error) {
+      alert(data.error);
+      return;
+    }
 
     setIsEditing(false);
     onRefresh();
   };
 
   const handleDelete = async () => {
-    await deleteExpense(expense.id, token);
+    const label = expense.description || "this expense";
+    if (!window.confirm(`Delete "${label}"? This can't be undone.`)) return;
+
+    setBusy(true);
+    const data = await deleteExpense(expense.id, token);
+    setBusy(false);
+
+    if (data?.error) {
+      alert(data.error);
+      return;
+    }
+
     onRefresh();
   };
 
@@ -43,12 +64,6 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
     black: "bg-black",
   };
 
-  const formatCurrency = (value) =>
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "CAD",
-    }).format(value);
-
   const inputClasses =
     "w-full border border-gray-300 dark:border-gray-600 p-3 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors";
 
@@ -58,6 +73,10 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
         <div className="flex flex-col gap-3 w-full">
           <input
             className={inputClasses}
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
@@ -93,6 +112,7 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
             <button
               className="w-full sm:w-auto bg-emerald-500 text-white px-4 py-2 rounded hover:bg-emerald-600 transition"
               onClick={handleUpdate}
+              disabled={busy}
             >
               Save
             </button>
@@ -145,6 +165,7 @@ export default function ExpenseItem({ expense, categories, onRefresh }) {
               <button
                 className="text-red-500 dark:text-red-400 hover:underline"
                 onClick={handleDelete}
+                disabled={busy}
               >
                 Delete
               </button>

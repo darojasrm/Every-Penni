@@ -4,7 +4,7 @@ import { AuthContext } from "../context/AuthContext";
 import { ThemeContext } from "../context/ThemeContext";
 
 export default function AuthPage() {
-  const { saveToken } = useContext(AuthContext);
+  const { saveToken, sessionExpired } = useContext(AuthContext);
   const { darkMode, toggleDarkMode } = useContext(ThemeContext);
 
   const [mode, setMode] = useState("login");
@@ -15,7 +15,9 @@ export default function AuthPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    sessionExpired ? "Your session expired. Please log in again." : "",
+  );
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
 

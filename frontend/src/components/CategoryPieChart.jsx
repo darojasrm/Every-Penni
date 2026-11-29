@@ -1,4 +1,5 @@
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
+import { formatCurrency } from "../utils/format";
 
 const chartColorMap = {
   red: "#ef4444",
@@ -44,7 +45,7 @@ const CustomTooltip = ({ active, payload }) => {
         </p>
 
         <p className="text-gray-700 dark:text-gray-300">
-          ${Number(item.value).toFixed(2)}
+          {formatCurrency(item.value)}
         </p>
 
         <p className="text-gray-500 dark:text-gray-400">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { saveBudget } from "../api/api";
+import { formatCurrency } from "../utils/format";
 
 export default function BudgetCard({
   budget,
@@ -114,11 +115,11 @@ export default function BudgetCard({
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-            <MiniStat label="Budget" value={`$${budgetAmount.toFixed(2)}`} />
-            <MiniStat label="Spent" value={`$${monthlySpent.toFixed(2)}`} />
+            <MiniStat label="Budget" value={formatCurrency(budgetAmount)} />
+            <MiniStat label="Spent" value={formatCurrency(monthlySpent)} />
             <MiniStat
               label={remaining >= 0 ? "Remaining" : "Over Budget"}
-              value={`$${Math.abs(remaining).toFixed(2)}`}
+              value={formatCurrency(Math.abs(remaining))}
               danger={remaining < 0}
             />
           </div>

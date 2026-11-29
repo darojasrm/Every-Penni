@@ -6,6 +6,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { formatCurrency } from "../utils/format";
 
 const groupByDate = (expenses) => {
   const map = {};
@@ -20,7 +21,9 @@ const groupByDate = (expenses) => {
     map[date] += Number(exp.amount);
   });
 
-  return Object.keys(map).map((date) => ({
+  return Object.keys(map)
+    .sort()
+    .map((date) => ({
     date,
     total: map[date],
   }));
@@ -32,7 +35,7 @@ const CustomTooltip = ({ active, payload, label }) => {
       <div className="bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 p-3 rounded-lg shadow">
         <p className="font-semibold text-gray-800 dark:text-white">{label}</p>
         <p className="text-emerald-500 font-medium">
-          ${Number(payload[0].value).toFixed(2)}
+          {formatCurrency(payload[0].value)}
         </p>
       </div>
     );
