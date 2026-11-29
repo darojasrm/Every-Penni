@@ -1,289 +1,270 @@
-import { useEffect, useState, useContext, useCallback } from "react";
-import { getExpenses, getCategories, getBudget } from "../api/api";
+import { useCallback, useContext, useEffect, useState } from "react";
+import { Plus } from "lucide-react";
+import {
+  createExpense,
+  deleteExpense,
+  getBudget,
+  getCategories,
+  getExpenses,
+  updateExpense,
+} from "../api/api";
 import { AuthContext } from "../context/AuthContext";
-import AddExpense from "../components/AddExpense";
-import ExpenseItem from "../components/ExpenseItem";
-import Stats from "../components/Stats";
-import ExpensesChart from "../components/ExpensesChart";
-import CategoryPieChart from "../components/CategoryPieChart";
-import ExpenseFilters from "../components/ExpenseFilters";
-import DateFilters from "../components/DateFilters";
-import BudgetCard from "../components/BudgetCard";
-import LoadingCard from "../components/LoadingCard";
+import { useToast } from "../context/ToastContext";
+import AppHeader from "../components/AppHeader";
+import MonthSummary from "../components/MonthSummary";
+import BudgetRing from "../components/BudgetRing";
+import CategoryBreakdown from "../components/CategoryBreakdown";
+import FilterBar from "../components/FilterBar";
+import ExpenseList, { EmptyState } from "../components/ExpenseList";
+import ExpenseFormModal from "../components/ExpenseFormModal";
 import { exportExpensesToCsv } from "../utils/exportCsv";
-import { ThemeContext } from "../context/ThemeContext";
-import { toLocalDateString } from "../utils/dates";
+import { DATE_FILTERS, getRangeForFilter, toLocalDateString } from "../utils/dates";
+
+const sum = (list) => list.reduce((s, e) => s + Number(e.amount), 0);
+
+// Current month so far, and the same days of the previous month.
+const monthRanges = (now = new Date()) => {
+  const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+  return {
+    current: {
+      start_date: toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1)),
+      end_date: toLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+    },
+    previous: {
+      start_date: toLocalDateString(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
+      end_date: toLocalDateString(
+        new Date(now.getFullYear(), now.getMonth() - 1, Math.min(now.getDate(), prevMonthLastDay)),
+      ),
+    },
+  };
+};
 
 export default function Dashboard() {
-  const { token, logout } = useContext(AuthContext);
-  const { darkMode, toggleDarkMode } = useContext(ThemeContext);
+  const { token } = useContext(AuthContext);
+  const { showToast } = useToast();
 
-  const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [dateFilter, setDateFilter] = useState("month");
+  const [customRange, setCustomRange] = useState({ start: "", end: "" });
 
-  const [selectedDateFilter, setSelectedDateFilter] = useState("all");
-  const [customStartDate, setCustomStartDate] = useState("");
-  const [customEndDate, setCustomEndDate] = useState("");
+  // Bumped after any save or delete so the effects below reload the data.
+  const [reloadCount, setReloadCount] = useState(0);
+  const refreshAll = useCallback(() => setReloadCount((n) => n + 1), []);
+
+  // The list remembers which filters it was loaded for; while they differ
+  // from the current ones, it's loading.
+  const filtersKey = `${categoryId}|${dateFilter}|${customRange.start}|${customRange.end}`;
+  const [list, setList] = useState({ key: null, items: [] });
+  const expenses = list.items;
+  const listLoading = list.key !== filtersKey;
+
+  const [month, setMonth] = useState({ loaded: false, items: [], previousTotal: null });
+  const monthExpenses = month.items;
 
   const [budget, setBudget] = useState(null);
-  const [monthlyExpenses, setMonthlyExpenses] = useState([]);
+  const [budgetLoading, setBudgetLoading] = useState(true);
 
-  const [loading, setLoading] = useState(false);
+  // { expense: null } = add, { expense: {...} } = edit, null = closed
+  const [form, setForm] = useState(null);
 
-  const getDateRange = useCallback(() => {
-    const today = new Date();
-    const formatDate = toLocalDateString;
-
-    if (selectedDateFilter === "today") {
-      const date = formatDate(today);
-      return { start_date: date, end_date: date };
-    }
-
-    if (selectedDateFilter === "week") {
-      const start = new Date(today);
-      const day = start.getDay();
-      const diff = day === 0 ? 6 : day - 1;
-      start.setDate(today.getDate() - diff);
-
-      return {
-        start_date: formatDate(start),
-        end_date: formatDate(today),
-      };
-    }
-
-    if (selectedDateFilter === "month") {
-      const start = new Date(today.getFullYear(), today.getMonth(), 1);
-
-      return {
-        start_date: formatDate(start),
-        end_date: formatDate(today),
-      };
-    }
-
-    if (selectedDateFilter === "last30") {
-      const start = new Date(today);
-      start.setDate(today.getDate() - 30);
-
-      return {
-        start_date: formatDate(start),
-        end_date: formatDate(today),
-      };
-    }
-
-    if (selectedDateFilter === "custom") {
-      return {
-        start_date: customStartDate || undefined,
-        end_date: customEndDate || undefined,
-      };
-    }
-
-    return {};
-  }, [selectedDateFilter, customStartDate, customEndDate]);
-
-  const getCurrentMonthRange = useCallback(() => {
-    const today = new Date();
-    const formatDate = toLocalDateString;
-
-    const start = new Date(today.getFullYear(), today.getMonth(), 1);
-    const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-
-    return {
-      start_date: formatDate(start),
-      end_date: formatDate(end),
-    };
-  }, []);
-
-  const refreshExpenses = useCallback(
-    async (categoryOverride = selectedCategory) => {
-      if (!token) return;
-
-      try {
-        setLoading(true);
-
-        const dateRange = getDateRange();
-
-        const data = await getExpenses(token, {
-          category_id: categoryOverride || undefined,
-          ...dateRange,
-        });
-
-        setExpenses(Array.isArray(data) ? data : []);
-      } catch (err) {
-        console.error("Error loading expenses:", err);
-        setExpenses([]);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [token, selectedCategory, getDateRange],
-  );
-
-  const refreshMonthlyExpenses = useCallback(async () => {
+  useEffect(() => {
     if (!token) return;
-
-    try {
-      const monthRange = getCurrentMonthRange();
-
-      const data = await getExpenses(token, monthRange);
-
-      setMonthlyExpenses(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Error loading monthly expenses:", err);
-      setMonthlyExpenses([]);
-    }
-  }, [token, getCurrentMonthRange]);
+    let stale = false;
+    getExpenses(token, {
+      category_id: categoryId || undefined,
+      ...getRangeForFilter(dateFilter, customRange),
+    }).then((data) => {
+      // Ignore answers to older requests if the filters changed meanwhile.
+      if (stale) return;
+      if (data?.error) showToast(data.error, { tone: "error" });
+      setList({ key: filtersKey, items: Array.isArray(data) ? data : [] });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [token, categoryId, dateFilter, customRange, filtersKey, reloadCount, showToast]);
 
   useEffect(() => {
-    const loadCategories = async () => {
-      if (!token) return;
-      try {
-        const data = await getCategories(token);
-        setCategories(Array.isArray(data) ? data : []);
-      } catch (err) {
-        console.error("Error loading categories:", err);
-      }
+    if (!token) return;
+    let stale = false;
+    const { current, previous } = monthRanges();
+    Promise.all([getExpenses(token, current), getExpenses(token, previous)]).then(
+      ([thisMonth, lastMonth]) => {
+        if (stale) return;
+        setMonth({
+          loaded: true,
+          items: Array.isArray(thisMonth) ? thisMonth : [],
+          previousTotal: Array.isArray(lastMonth) ? sum(lastMonth) : null,
+        });
+      },
+    );
+    return () => {
+      stale = true;
     };
+  }, [token, reloadCount]);
 
-    loadCategories();
+  useEffect(() => {
+    if (!token) return;
+    getCategories(token).then((data) => setCategories(Array.isArray(data) ? data : []));
+    getBudget(token).then((data) => {
+      setBudget(data?.error ? null : data);
+      setBudgetLoading(false);
+    });
   }, [token]);
 
-  useEffect(() => {
-    if (token) {
-      refreshExpenses();
+  const handleSubmit = async (values) => {
+    const editing = form?.expense;
+    const data = editing
+      ? await updateExpense(editing.id, values, token)
+      : await createExpense(values, token);
+
+    if (!data?.id) return { error: data?.error || "Couldn't save the expense. Try again." };
+
+    setForm(null);
+    showToast(editing ? "Changes saved" : "Expense added");
+    refreshAll();
+    return {};
+  };
+
+  const handleDelete = async () => {
+    const expense = form?.expense;
+    if (!expense) return;
+
+    const data = await deleteExpense(expense.id, token);
+    if (data?.error) {
+      showToast(data.error, { tone: "error" });
+      return;
     }
-  }, [token, refreshExpenses]);
 
-  useEffect(() => {
-    if (token) {
-      refreshMonthlyExpenses();
-    }
-  }, [token, refreshMonthlyExpenses]);
+    setForm(null);
+    refreshAll();
+    showToast("Expense deleted", {
+      action: {
+        label: "Undo",
+        onClick: async () => {
+          // Re-create it with the same details (it gets a new id).
+          const restored = await createExpense(
+            {
+              amount: Number(expense.amount),
+              description: expense.description || "",
+              expense_date: expense.expense_date,
+              category_id: expense.category_id || null,
+            },
+            token,
+          );
+          if (restored?.id) {
+            showToast("Expense restored");
+            refreshAll();
+          } else {
+            showToast(restored?.error || "Couldn't restore the expense.", { tone: "error" });
+          }
+        },
+      },
+    });
+  };
 
-  useEffect(() => {
-    const loadBudget = async () => {
-      if (!token) return;
+  const periodLabel = DATE_FILTERS.find((f) => f.value === dateFilter)?.label || "";
+  const openAdd = () => setForm({ expense: null });
 
-      try {
-        const data = await getBudget(token);
-        setBudget(data?.error ? null : data);
-      } catch (err) {
-        console.error("Error loading budget:", err);
-      }
-    };
-
-    loadBudget();
-  }, [token]);
+  const emptyState =
+    dateFilter === "all" && !categoryId ? (
+      <EmptyState
+        title="Log your first expense"
+        body="Every penni counts. Add what you spent today to get started."
+        action={
+          <button
+            type="button"
+            onClick={openAdd}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700"
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            Add expense
+          </button>
+        }
+      />
+    ) : (
+      <EmptyState
+        title="No expenses here"
+        body={`Nothing matches ${periodLabel.toLowerCase()}${categoryId ? " in this category" : ""}.`}
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setDateFilter("all");
+              setCategoryId("");
+            }}
+            className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-50 dark:border-stone-700 dark:hover:bg-stone-800"
+          >
+            Show all expenses
+          </button>
+        }
+      />
+    );
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors">
-      <header className="bg-white dark:bg-gray-800 shadow-sm px-4 py-4 md:px-6 flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center transition-colors">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold shadow shrink-0">
-            EP
-          </div>
+    <div className="min-h-screen">
+      <AppHeader onAddExpense={openAdd} />
 
-          <div>
-            <h1 className="text-lg md:text-xl font-bold text-gray-800 dark:text-white">
-              Every Penni
-            </h1>
-            <p className="text-sm text-gray-500 dark:text-gray-300">
-              Every penni counts.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <button
-            onClick={toggleDarkMode}
-            className="w-full sm:w-auto bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white px-4 py-2 rounded-lg hover:opacity-90 transition"
-          >
-            {darkMode ? "☀️ Light" : "🌙 Dark"}
-          </button>
-
-          <button
-            onClick={logout}
-            className="w-full sm:w-auto bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition"
-          >
-            Logout
-          </button>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 py-5 md:p-6">
-        <Stats expenses={expenses} />
-
-        <BudgetCard
-          budget={budget}
-          expenses={monthlyExpenses}
-          token={token}
-          onBudgetUpdated={setBudget}
-        />
-
-        <ExpensesChart expenses={expenses} />
-
-        <CategoryPieChart expenses={expenses} />
-
-        <DateFilters
-          selectedDateFilter={selectedDateFilter}
-          setSelectedDateFilter={setSelectedDateFilter}
-          customStartDate={customStartDate}
-          setCustomStartDate={setCustomStartDate}
-          customEndDate={customEndDate}
-          setCustomEndDate={setCustomEndDate}
-        />
-
-        <ExpenseFilters
-          categories={categories}
-          selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
-        />
-
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow p-5 mb-6 transition-colors">
-          <AddExpense
-            onExpenseAdded={() => {
-              setSelectedCategory("");
-              setSelectedDateFilter("all");
-              refreshExpenses("");
-              refreshMonthlyExpenses();
-            }}
+      <main className="mx-auto max-w-5xl space-y-4 px-4 pt-5 pb-28 sm:pb-12">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <MonthSummary
+            expenses={monthExpenses}
+            previousTotal={month.previousTotal}
+            loading={!month.loaded}
+          />
+          <BudgetRing
+            budget={budget}
+            spent={sum(monthExpenses)}
+            token={token}
+            onBudgetUpdated={setBudget}
+            loading={budgetLoading || !month.loaded}
           />
         </div>
 
-        <div className="flex justify-end mb-4">
-          <button
-            onClick={() => exportExpensesToCsv(expenses)}
-            className="bg-gray-800 dark:bg-gray-700 text-white px-4 py-2 rounded-lg hover:bg-gray-900 dark:hover:bg-gray-600 transition"
-          >
-            Export CSV
-          </button>
+        <CategoryBreakdown expenses={expenses} periodLabel={periodLabel} loading={listLoading} />
+
+        <div className="pt-3">
+          <FilterBar
+            dateFilter={dateFilter}
+            onDateFilterChange={setDateFilter}
+            customRange={customRange}
+            onCustomRangeChange={setCustomRange}
+            categories={categories}
+            categoryId={categoryId}
+            onCategoryChange={setCategoryId}
+            onExport={() => exportExpensesToCsv(expenses)}
+            canExport={expenses.length > 0}
+          />
         </div>
 
-        <div className="space-y-4">
-          {loading ? (
-            <LoadingCard text="Loading expenses..." />
-          ) : expenses.length === 0 ? (
-            <div className="bg-white dark:bg-gray-800 rounded-xl shadow text-center text-gray-500 dark:text-gray-300 py-10 px-4 transition-colors">
-              <p className="text-lg font-medium">No expenses yet</p>
-              <p className="text-sm mt-1">
-                Start by adding your first expense 👇
-              </p>
-            </div>
-          ) : (
-            expenses.map((exp) => (
-              <ExpenseItem
-                key={exp.id}
-                expense={exp}
-                categories={categories}
-                onRefresh={() => {
-                  refreshExpenses();
-                  refreshMonthlyExpenses();
-                }}
-              />
-            ))
-          )}
-        </div>
+        <ExpenseList
+          expenses={expenses}
+          loading={listLoading}
+          onSelect={(expense) => setForm({ expense })}
+          emptyState={emptyState}
+        />
       </main>
+
+      {/* Phones: round add button in the corner, within thumb reach. */}
+      <button
+        type="button"
+        onClick={openAdd}
+        aria-label="Add expense"
+        className="fixed right-5 bottom-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-900/25 hover:bg-brand-700 sm:hidden"
+      >
+        <Plus size={26} strokeWidth={2.5} />
+      </button>
+
+      <ExpenseFormModal
+        key={form ? form.expense?.id || "new" : "closed"}
+        open={Boolean(form)}
+        expense={form?.expense || null}
+        categories={categories}
+        onClose={() => setForm(null)}
+        onSubmit={handleSubmit}
+        onDelete={handleDelete}
+      />
     </div>
   );
 }
