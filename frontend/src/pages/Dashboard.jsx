@@ -25,6 +25,7 @@ import IncomeList from "../components/IncomeList";
 import ExpenseFormModal from "../components/ExpenseFormModal";
 import IncomeFormModal from "../components/IncomeFormModal";
 import { exportExpensesToCsv, exportIncomesToCsv } from "../utils/exportCsv";
+import { businessAmount } from "../utils/business";
 import { DATE_FILTERS, getRangeForFilter, toLocalDateString } from "../utils/dates";
 
 const sum = (list) => list.reduce((s, e) => s + Number(e.amount), 0);
@@ -61,6 +62,8 @@ const KINDS = {
       description: e.description || "",
       expense_date: e.expense_date,
       category_id: e.category_id || null,
+      business_use_pct: e.business_use_pct ?? 100,
+      gst_hst_paid: e.gst_hst_paid == null ? null : Number(e.gst_hst_paid),
     }),
   },
   income: {
@@ -263,7 +266,7 @@ export default function Dashboard() {
       <main className="mx-auto max-w-5xl space-y-4 px-4 pt-5 pb-28 sm:pb-12">
         <MonthMoney
           income={month.incomeTotal}
-          expenses={sum(month.expenses)}
+          expenses={month.expenses.reduce((s, e) => s + businessAmount(e), 0)}
           loading={!month.loaded}
           onAddIncome={() => openAdd("income")}
         />

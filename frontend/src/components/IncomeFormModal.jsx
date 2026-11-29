@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import Modal from "./ui/Modal";
 import { inputClass, labelClass } from "./ui/form";
+import MoneyInput from "./ui/MoneyInput";
 import { toLocalDateString } from "../utils/dates";
 
 const money = (value) => Math.round(Number(value) * 100) / 100;
@@ -73,10 +74,11 @@ export default function IncomeFormModal({ open, income, onClose, onSubmit, onDel
           </div>
           <div>
             <label htmlFor="income-gst" className={labelClass}>
-              GST/HST <span className="font-normal text-stone-400">(optional)</span>
+              GST/HST
             </label>
             <MoneyInput
               id="income-gst"
+              placeholder="Optional"
               value={gst}
               onChange={(v) => {
                 setGst(v);
@@ -170,27 +172,5 @@ export default function IncomeFormModal({ open, income, onClose, onSubmit, onDel
         </div>
       </form>
     </Modal>
-  );
-}
-
-function MoneyInput({ id, value, onChange, autoFocus = false, large = false }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-stone-400">
-        $
-      </span>
-      <input
-        id={id}
-        type="number"
-        inputMode="decimal"
-        min="0"
-        step="0.01"
-        autoFocus={autoFocus}
-        placeholder="0.00"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`${inputClass} pl-7 tabular-nums ${large ? "text-lg font-medium" : ""}`}
-      />
-    </div>
   );
 }

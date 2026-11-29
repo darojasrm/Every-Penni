@@ -3,9 +3,10 @@ import Card, { Skeleton } from "./ui/Card";
 import { formatCurrency } from "../utils/format";
 import { monthName } from "../utils/dates";
 
-// Income, expenses and what's left (earned) for the current month.
-// Amounts are before GST/HST, so "earned" is close to the business profit
-// the T2125 asks for (not counting personal expenses, handled in a later step).
+// Income, business expenses and what's left (earned) for the current month.
+// Only the business share of each expense counts (a personal expense counts 0,
+// a phone used 30 % for work counts 30 %), so "earned" is close to the
+// business profit the T2125 asks for.
 export default function MonthMoney({ income, expenses, loading, onAddIncome }) {
   const earned = income - expenses;
 
@@ -27,7 +28,7 @@ export default function MonthMoney({ income, expenses, loading, onAddIncome }) {
             <span className="text-brand-700 dark:text-brand-300">{formatCurrency(income)}</span>
           )}
         </Stat>
-        <Stat label="Expenses" loading={loading}>
+        <Stat label="Business costs" loading={loading}>
           {formatCurrency(expenses)}
         </Stat>
         <Stat label="Earned" loading={loading}>
