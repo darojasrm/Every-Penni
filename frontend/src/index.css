@@ -1,2 +1,68 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. One brand colour (deep teal-green); red and amber are kept
+   for budget warnings only. Neutrals come from Tailwind's warm "stone" scale. */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #e1f5ee;
+  --color-brand-100: #bce9d8;
+  --color-brand-200: #9fe1cb;
+  --color-brand-300: #5dcaa5;
+  --color-brand-400: #34b58a;
+  --color-brand-500: #1d9e75;
+  --color-brand-600: #0f6e56;
+  --color-brand-700: #0b5e49;
+  --color-brand-800: #085041;
+  --color-brand-900: #04342c;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100;
+  }
+
+  /* Visible keyboard focus everywhere, invisible for mouse clicks. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

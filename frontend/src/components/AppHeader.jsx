@@ -1,0 +1,92 @@
+import { useContext, useEffect, useRef, useState } from "react";
+import { LogOut, Moon, Plus, Sun } from "lucide-react";
+import Logo from "./ui/Logo";
+import { AuthContext } from "../context/AuthContext";
+import { ThemeContext } from "../context/ThemeContext";
+
+export default function AppHeader({ onAddExpense }) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/90 backdrop-blur dark:border-stone-800 dark:bg-stone-950/90">
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+        <Logo />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onAddExpense}
+            className="hidden items-center gap-1.5 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-700 sm:inline-flex"
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            Add expense
+          </button>
+          <AccountMenu />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function AccountMenu() {
+  const { userEmail, logout } = useContext(AuthContext);
+  const { darkMode, toggleDarkMode } = useContext(ThemeContext);
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  // Close on outside click or Escape.
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const initials = (userEmail || "?").slice(0, 2).toUpperCase();
+  const itemClass =
+    "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-stone-100 dark:hover:bg-stone-800";
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Account menu"
+        aria-expanded={open}
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-xs font-semibold text-stone-600 hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700"
+      >
+        {initials}
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 mt-2 w-60 rounded-xl border border-stone-200 bg-white p-1.5 shadow-lg dark:border-stone-800 dark:bg-stone-900"
+        >
+          {userEmail && (
+            <p className="truncate px-3 pt-1.5 pb-2 text-xs text-stone-500 dark:text-stone-400">
+              {userEmail}
+            </p>
+          )}
+          <button type="button" role="menuitem" onClick={toggleDarkMode} className={itemClass}>
+            {darkMode ? <Sun size={16} /> : <Moon size={16} />}
+            {darkMode ? "Light mode" : "Dark mode"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => logout()}
+            className={`${itemClass} text-stone-700 dark:text-stone-200`}
+          >
+            <LogOut size={16} />
+            Log out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -2,6 +2,8 @@ import { useContext, useMemo, useState } from "react";
 import { login, register } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
 import { ThemeContext } from "../context/ThemeContext";
+import { Moon, Sun } from "lucide-react";
+import Logo from "../components/ui/Logo";
 
 export default function AuthPage() {
   const { saveToken, sessionExpired } = useContext(AuthContext);
@@ -114,53 +116,49 @@ export default function AuthPage() {
     }
   };
 
-  const passwordInputClasses = `w-full border rounded-lg p-3 pr-20 focus:outline-none focus:ring-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-400 transition-colors ${
+  const passwordInputClasses = `w-full border rounded-lg p-3 pr-20 focus:outline-none focus:ring-2 bg-white dark:bg-stone-700 text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-400 transition-colors ${
     !isLogin && password && !passwordLongEnough
       ? "border-red-300 dark:border-red-500 focus:ring-red-300"
-      : "border-gray-300 dark:border-gray-600 focus:ring-emerald-400"
+      : "border-stone-300 dark:border-stone-600 focus:ring-brand-400"
   }`;
 
-  const confirmPasswordInputClasses = `w-full border rounded-lg p-3 pr-20 focus:outline-none focus:ring-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-400 transition-colors ${
+  const confirmPasswordInputClasses = `w-full border rounded-lg p-3 pr-20 focus:outline-none focus:ring-2 bg-white dark:bg-stone-700 text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-400 transition-colors ${
     !isLogin && confirmPassword && !passwordsMatch
       ? "border-red-300 dark:border-red-500 focus:ring-red-300"
-      : "border-gray-300 dark:border-gray-600 focus:ring-emerald-400"
+      : "border-stone-300 dark:border-stone-600 focus:ring-brand-400"
   }`;
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex items-center justify-center px-4 py-8 transition-colors">
-      <div className="w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 sm:p-8 transition-colors">
+    <div className="min-h-screen bg-stone-100 dark:bg-stone-900 flex items-center justify-center px-4 py-8 transition-colors">
+      <div className="w-full max-w-md bg-white dark:bg-stone-800 rounded-2xl shadow-lg p-6 sm:p-8 transition-colors">
         <div className="flex justify-end mb-4">
           <button
             type="button"
             onClick={toggleDarkMode}
-            className="bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-white px-3 py-2 rounded-lg text-sm hover:opacity-90 transition"
+            aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"}
+            className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-700"
           >
-            {darkMode ? "☀️ Light" : "🌙 Dark"}
+            {darkMode ? <Sun size={18} /> : <Moon size={18} />}
           </button>
         </div>
 
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-xl font-bold shadow">
-            EP
-          </div>
+        <div className="mb-8 flex flex-col items-center text-center">
+          <h1 className="sr-only">Every Penni</h1>
+          <Logo size="lg" />
 
-          <h1 className="text-3xl font-bold text-gray-800 dark:text-white">
-            Every Penni
-          </h1>
-
-          <p className="text-gray-500 dark:text-gray-300 mt-2">
+          <p className="text-stone-500 dark:text-stone-300 mt-3">
             Every penni counts.
           </p>
         </div>
 
-        <div className="flex bg-gray-100 dark:bg-gray-900 rounded-lg p-1 mb-6 transition-colors">
+        <div className="flex bg-stone-100 dark:bg-stone-900 rounded-lg p-1 mb-6 transition-colors">
           <button
             type="button"
             onClick={() => handleModeChange("login")}
             className={`w-1/2 py-2 rounded-md text-sm font-medium transition ${
               isLogin
-                ? "bg-white dark:bg-gray-700 shadow text-gray-800 dark:text-white"
-                : "text-gray-500 dark:text-gray-400"
+                ? "bg-white dark:bg-stone-700 shadow text-stone-800 dark:text-white"
+                : "text-stone-500 dark:text-stone-400"
             }`}
           >
             Login
@@ -171,8 +169,8 @@ export default function AuthPage() {
             onClick={() => handleModeChange("signup")}
             className={`w-1/2 py-2 rounded-md text-sm font-medium transition ${
               !isLogin
-                ? "bg-white dark:bg-gray-700 shadow text-gray-800 dark:text-white"
-                : "text-gray-500 dark:text-gray-400"
+                ? "bg-white dark:bg-stone-700 shadow text-stone-800 dark:text-white"
+                : "text-stone-500 dark:text-stone-400"
             }`}
           >
             Sign Up
@@ -193,14 +191,14 @@ export default function AuthPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
+            <label className="block text-sm font-medium text-stone-700 dark:text-stone-200 mb-1">
               Email
             </label>
 
             <input
               type="email"
               placeholder="you@example.com"
-              className="w-full border border-gray-300 dark:border-gray-600 rounded-lg p-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
+              className="w-full border border-stone-300 dark:border-stone-600 rounded-lg p-3 bg-white dark:bg-stone-700 text-stone-900 dark:text-white placeholder-stone-400 dark:placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-400 transition-colors"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoFocus
@@ -208,7 +206,7 @@ export default function AuthPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
+            <label className="block text-sm font-medium text-stone-700 dark:text-stone-200 mb-1">
               Password
             </label>
 
@@ -224,7 +222,7 @@ export default function AuthPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-emerald-500 dark:text-emerald-400 hover:underline"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-brand-500 dark:text-brand-400 hover:underline"
               >
                 {showPassword ? "Hide" : "Show"}
               </button>
@@ -235,7 +233,7 @@ export default function AuthPage() {
                 className={`mt-2 text-xs ${
                   password && !passwordLongEnough
                     ? "text-red-500 dark:text-red-400"
-                    : "text-gray-500 dark:text-gray-400"
+                    : "text-stone-500 dark:text-stone-400"
                 }`}
               >
                 Password must be at least {passwordMinLength} characters.
@@ -245,7 +243,7 @@ export default function AuthPage() {
 
           {!isLogin && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1">
+              <label className="block text-sm font-medium text-stone-700 dark:text-stone-200 mb-1">
                 Confirm Password
               </label>
 
@@ -261,7 +259,7 @@ export default function AuthPage() {
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-emerald-500 dark:text-emerald-400 hover:underline"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-brand-500 dark:text-brand-400 hover:underline"
                 >
                   {showConfirmPassword ? "Hide" : "Show"}
                 </button>
@@ -286,7 +284,7 @@ export default function AuthPage() {
           <button
             type="submit"
             disabled={isLogin ? loginDisabled : signupDisabled}
-            className="w-full bg-emerald-500 text-white py-3 rounded-lg font-medium hover:bg-emerald-600 transition disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full bg-brand-600 text-white py-3 rounded-lg font-medium hover:bg-brand-700 transition disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {loading
               ? isLogin
@@ -298,12 +296,12 @@ export default function AuthPage() {
           </button>
         </form>
 
-        <p className="text-sm text-gray-500 dark:text-gray-400 text-center mt-6">
+        <p className="text-sm text-stone-500 dark:text-stone-400 text-center mt-6">
           {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
           <button
             type="button"
             onClick={() => handleModeChange(isLogin ? "signup" : "login")}
-            className="text-emerald-500 dark:text-emerald-400 hover:underline font-medium"
+            className="text-brand-500 dark:text-brand-400 hover:underline font-medium"
           >
             {isLogin ? "Sign up" : "Login"}
           </button>
