@@ -71,6 +71,26 @@ export const updateExpense = (id, data, token) =>
 export const deleteExpense = (id, token) =>
   request(`/expenses/${id}`, { method: "DELETE", token });
 
+// INCOME FUNCTIONS
+
+export const getIncomes = (token, filters = {}) => {
+  const params = new URLSearchParams();
+  for (const key of ["start_date", "end_date", "limit", "offset"]) {
+    if (filters[key]) params.append(key, filters[key]);
+  }
+  const query = params.toString();
+  return request(`/incomes${query ? `?${query}` : ""}`, { token });
+};
+
+export const createIncome = (data, token) =>
+  request("/incomes", { method: "POST", body: data, token });
+
+export const updateIncome = (id, data, token) =>
+  request(`/incomes/${id}`, { method: "PUT", body: data, token });
+
+export const deleteIncome = (id, token) =>
+  request(`/incomes/${id}`, { method: "DELETE", token });
+
 export const getCategories = (token) => request("/categories", { token });
 
 // BUDGET FUNCTIONS

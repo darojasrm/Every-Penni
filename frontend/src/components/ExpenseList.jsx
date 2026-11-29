@@ -10,11 +10,20 @@ export default function ExpenseList({ expenses, loading, onSelect, emptyState })
   if (loading) return <ListSkeleton />;
   if (expenses.length === 0) return emptyState;
 
+  return (
+    <DayGroups items={expenses} dateKey="expense_date">
+      {(e) => <ExpenseRow key={e.id} expense={e} onSelect={onSelect} />}
+    </DayGroups>
+  );
+}
+
+// Groups a newest-first list by day, with each day's total. Shared with IncomeList.
+export function DayGroups({ items, dateKey, children: renderRow }) {
   const groups = [];
-  for (const e of expenses) {
+  for (const item of items) {
     const last = groups[groups.length - 1];
-    if (last && last.date === e.expense_date) last.items.push(e);
-    else groups.push({ date: e.expense_date, items: [e] });
+    if (last && last.date === item[dateKey]) last.items.push(item);
+    else groups.push({ date: item[dateKey], items: [item] });
   }
 
   return (
@@ -26,13 +35,11 @@ export default function ExpenseList({ expenses, loading, onSelect, emptyState })
               {formatDayLabel(group.date)}
             </h3>
             <span className="text-xs text-stone-400 tabular-nums">
-              {formatCurrency(group.items.reduce((s, e) => s + Number(e.amount), 0))}
+              {formatCurrency(group.items.reduce((s, i) => s + Number(i.amount), 0))}
             </span>
           </div>
           <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white dark:divide-stone-800 dark:border-stone-800 dark:bg-stone-900">
-            {group.items.map((e) => (
-              <ExpenseRow key={e.id} expense={e} onSelect={onSelect} />
-            ))}
+            {group.items.map(renderRow)}
           </ul>
         </section>
       ))}
@@ -72,7 +79,7 @@ function ExpenseRow({ expense, onSelect }) {
   );
 }
 
-function ListSkeleton() {
+export function ListSkeleton() {
   return (
     <div className="rounded-2xl border border-stone-200 bg-white px-4 dark:border-stone-800 dark:bg-stone-900">
       {[0, 1, 2, 3].map((i) => (

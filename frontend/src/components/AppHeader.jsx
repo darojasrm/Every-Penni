@@ -4,12 +4,20 @@ import Logo from "./ui/Logo";
 import { AuthContext } from "../context/AuthContext";
 import { ThemeContext } from "../context/ThemeContext";
 
-export default function AppHeader({ onAddExpense }) {
+export default function AppHeader({ onAddExpense, onAddIncome }) {
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/90 backdrop-blur dark:border-stone-800 dark:bg-stone-950/90">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
         <Logo />
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onAddIncome}
+            className="hidden items-center gap-1.5 rounded-lg border border-stone-300 px-3.5 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 sm:inline-flex dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+          >
+            <Plus size={16} strokeWidth={2.5} />
+            Add income
+          </button>
           <button
             type="button"
             onClick={onAddExpense}

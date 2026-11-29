@@ -138,9 +138,9 @@ Create a `.env.local` file inside `frontend/`:
 ```env
 VITE_API_URL=http://localhost:3000
 
-# Optional (defaults: CAD, en-US)
+# Optional (defaults: CAD, en-CA)
 VITE_CURRENCY=CAD
-VITE_LOCALE=en-US
+VITE_LOCALE=en-CA
 ```
 
 Start frontend:

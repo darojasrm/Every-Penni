@@ -6,6 +6,7 @@ import expensesRoutes from "./src/routes/expenses.js";
 import authRoutes from "./src/routes/auth.js";
 import categoriesRoutes from "./src/routes/categories.js";
 import budgetRoutes from "./src/routes/budgets.js";
+import incomesRoutes from "./src/routes/incomes.js";
 
 dotenv.config();
 
@@ -63,6 +64,7 @@ app.use("/expenses", expensesRoutes);
 app.use("/auth", authRoutes);
 app.use("/categories", categoriesRoutes);
 app.use("/budgets", budgetRoutes);
+app.use("/incomes", incomesRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Not found" });

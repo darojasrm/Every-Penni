@@ -2,27 +2,34 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import {
   createExpense,
+  createIncome,
   deleteExpense,
+  deleteIncome,
   getBudget,
   getCategories,
   getExpenses,
+  getIncomes,
   updateExpense,
+  updateIncome,
 } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import AppHeader from "../components/AppHeader";
+import MonthMoney from "../components/MonthMoney";
 import MonthSummary from "../components/MonthSummary";
 import BudgetRing from "../components/BudgetRing";
 import CategoryBreakdown from "../components/CategoryBreakdown";
 import FilterBar from "../components/FilterBar";
 import ExpenseList, { EmptyState } from "../components/ExpenseList";
+import IncomeList from "../components/IncomeList";
 import ExpenseFormModal from "../components/ExpenseFormModal";
-import { exportExpensesToCsv } from "../utils/exportCsv";
+import IncomeFormModal from "../components/IncomeFormModal";
+import { exportExpensesToCsv, exportIncomesToCsv } from "../utils/exportCsv";
 import { DATE_FILTERS, getRangeForFilter, toLocalDateString } from "../utils/dates";
 
 const sum = (list) => list.reduce((s, e) => s + Number(e.amount), 0);
 
-// Current month so far, and the same days of the previous month.
+// Current month, and the same days of the previous month.
 const monthRanges = (now = new Date()) => {
   const prevMonthLastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
   return {
@@ -39,10 +46,45 @@ const monthRanges = (now = new Date()) => {
   };
 };
 
+// Everything that differs between the two lists: how to load, save, delete,
+// re-create (Undo) and export.
+const KINDS = {
+  expense: {
+    label: "Expense",
+    load: getExpenses,
+    create: createExpense,
+    update: updateExpense,
+    remove: deleteExpense,
+    exportCsv: exportExpensesToCsv,
+    restoreBody: (e) => ({
+      amount: Number(e.amount),
+      description: e.description || "",
+      expense_date: e.expense_date,
+      category_id: e.category_id || null,
+    }),
+  },
+  income: {
+    label: "Income",
+    load: getIncomes,
+    create: createIncome,
+    update: updateIncome,
+    remove: deleteIncome,
+    exportCsv: exportIncomesToCsv,
+    restoreBody: (i) => ({
+      amount: Number(i.amount),
+      gst_hst_collected: i.gst_hst_collected == null ? null : Number(i.gst_hst_collected),
+      client: i.client || "",
+      description: i.description || "",
+      income_date: i.income_date,
+    }),
+  },
+};
+
 export default function Dashboard() {
   const { token } = useContext(AuthContext);
   const { showToast } = useToast();
 
+  const [view, setView] = useState("expense"); // which list is shown: "expense" | "income"
   const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState("");
   const [dateFilter, setDateFilter] = useState("month");
@@ -52,53 +94,63 @@ export default function Dashboard() {
   const [reloadCount, setReloadCount] = useState(0);
   const refreshAll = useCallback(() => setReloadCount((n) => n + 1), []);
 
-  // The list remembers which filters it was loaded for; while they differ
-  // from the current ones, it's loading.
-  const filtersKey = `${categoryId}|${dateFilter}|${customRange.start}|${customRange.end}`;
+  // The list remembers which view and filters it was loaded for; while they
+  // differ from the current ones, it's loading.
+  const listCategory = view === "expense" ? categoryId : "";
+  const filtersKey = `${view}|${listCategory}|${dateFilter}|${customRange.start}|${customRange.end}`;
   const [list, setList] = useState({ key: null, items: [] });
-  const expenses = list.items;
+  const items = list.items;
   const listLoading = list.key !== filtersKey;
 
-  const [month, setMonth] = useState({ loaded: false, items: [], previousTotal: null });
-  const monthExpenses = month.items;
+  const [month, setMonth] = useState({
+    loaded: false,
+    expenses: [],
+    previousTotal: null,
+    incomeTotal: 0,
+  });
 
   const [budget, setBudget] = useState(null);
   const [budgetLoading, setBudgetLoading] = useState(true);
 
-  // { expense: null } = add, { expense: {...} } = edit, null = closed
+  // { kind: "expense" | "income", item: null (add) or {...} (edit) }, or null = closed
   const [form, setForm] = useState(null);
 
   useEffect(() => {
     if (!token) return;
     let stale = false;
-    getExpenses(token, {
-      category_id: categoryId || undefined,
-      ...getRangeForFilter(dateFilter, customRange),
-    }).then((data) => {
-      // Ignore answers to older requests if the filters changed meanwhile.
-      if (stale) return;
-      if (data?.error) showToast(data.error, { tone: "error" });
-      setList({ key: filtersKey, items: Array.isArray(data) ? data : [] });
-    });
+    KINDS[view]
+      .load(token, {
+        category_id: listCategory || undefined,
+        ...getRangeForFilter(dateFilter, customRange),
+      })
+      .then((data) => {
+        // Ignore answers to older requests if the filters changed meanwhile.
+        if (stale) return;
+        if (data?.error) showToast(data.error, { tone: "error" });
+        setList({ key: filtersKey, items: Array.isArray(data) ? data : [] });
+      });
     return () => {
       stale = true;
     };
-  }, [token, categoryId, dateFilter, customRange, filtersKey, reloadCount, showToast]);
+  }, [token, view, listCategory, dateFilter, customRange, filtersKey, reloadCount, showToast]);
 
   useEffect(() => {
     if (!token) return;
     let stale = false;
     const { current, previous } = monthRanges();
-    Promise.all([getExpenses(token, current), getExpenses(token, previous)]).then(
-      ([thisMonth, lastMonth]) => {
-        if (stale) return;
-        setMonth({
-          loaded: true,
-          items: Array.isArray(thisMonth) ? thisMonth : [],
-          previousTotal: Array.isArray(lastMonth) ? sum(lastMonth) : null,
-        });
-      },
-    );
+    Promise.all([
+      getExpenses(token, current),
+      getExpenses(token, previous),
+      getIncomes(token, current),
+    ]).then(([thisMonth, lastMonth, income]) => {
+      if (stale) return;
+      setMonth({
+        loaded: true,
+        expenses: Array.isArray(thisMonth) ? thisMonth : [],
+        previousTotal: Array.isArray(lastMonth) ? sum(lastMonth) : null,
+        incomeTotal: Array.isArray(income) ? sum(income) : 0,
+      });
+    });
     return () => {
       stale = true;
     };
@@ -114,24 +166,26 @@ export default function Dashboard() {
   }, [token]);
 
   const handleSubmit = async (values) => {
-    const editing = form?.expense;
+    const kind = KINDS[form.kind];
+    const editing = form.item;
     const data = editing
-      ? await updateExpense(editing.id, values, token)
-      : await createExpense(values, token);
+      ? await kind.update(editing.id, values, token)
+      : await kind.create(values, token);
 
-    if (!data?.id) return { error: data?.error || "Couldn't save the expense. Try again." };
+    if (!data?.id) return { error: data?.error || "Couldn't save. Try again." };
 
     setForm(null);
-    showToast(editing ? "Changes saved" : "Expense added");
+    showToast(editing ? "Changes saved" : `${kind.label} added`);
     refreshAll();
     return {};
   };
 
   const handleDelete = async () => {
-    const expense = form?.expense;
-    if (!expense) return;
+    const { kind: kindName, item } = form ?? {};
+    if (!item) return;
+    const kind = KINDS[kindName];
 
-    const data = await deleteExpense(expense.id, token);
+    const data = await kind.remove(item.id, token);
     if (data?.error) {
       showToast(data.error, { tone: "error" });
       return;
@@ -139,25 +193,17 @@ export default function Dashboard() {
 
     setForm(null);
     refreshAll();
-    showToast("Expense deleted", {
+    showToast(`${kind.label} deleted`, {
       action: {
         label: "Undo",
         onClick: async () => {
           // Re-create it with the same details (it gets a new id).
-          const restored = await createExpense(
-            {
-              amount: Number(expense.amount),
-              description: expense.description || "",
-              expense_date: expense.expense_date,
-              category_id: expense.category_id || null,
-            },
-            token,
-          );
+          const restored = await kind.create(kind.restoreBody(item), token);
           if (restored?.id) {
-            showToast("Expense restored");
+            showToast(`${kind.label} restored`);
             refreshAll();
           } else {
-            showToast(restored?.error || "Couldn't restore the expense.", { tone: "error" });
+            showToast(restored?.error || "Couldn't restore it.", { tone: "error" });
           }
         },
       },
@@ -165,66 +211,84 @@ export default function Dashboard() {
   };
 
   const periodLabel = DATE_FILTERS.find((f) => f.value === dateFilter)?.label || "";
-  const openAdd = () => setForm({ expense: null });
+  const openAdd = (kind) => setForm({ kind, item: null });
 
-  const emptyState =
-    dateFilter === "all" && !categoryId ? (
-      <EmptyState
-        title="Log your first expense"
-        body="Every penni counts. Add what you spent today to get started."
-        action={
-          <button
-            type="button"
-            onClick={openAdd}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700"
-          >
-            <Plus size={16} strokeWidth={2.5} />
-            Add expense
-          </button>
-        }
-      />
-    ) : (
-      <EmptyState
-        title="No expenses here"
-        body={`Nothing matches ${periodLabel.toLowerCase()}${categoryId ? " in this category" : ""}.`}
-        action={
-          <button
-            type="button"
-            onClick={() => {
-              setDateFilter("all");
-              setCategoryId("");
-            }}
-            className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-50 dark:border-stone-700 dark:hover:bg-stone-800"
-          >
-            Show all expenses
-          </button>
-        }
-      />
-    );
+  const isFiltered = dateFilter !== "all" || Boolean(listCategory);
+  const addButton = (kind, label) => (
+    <button
+      type="button"
+      onClick={() => openAdd(kind)}
+      className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700"
+    >
+      <Plus size={16} strokeWidth={2.5} />
+      {label}
+    </button>
+  );
+
+  const emptyState = isFiltered ? (
+    <EmptyState
+      title={view === "income" ? "No income here" : "No expenses here"}
+      body={`Nothing matches ${periodLabel.toLowerCase()}${listCategory ? " in this category" : ""}.`}
+      action={
+        <button
+          type="button"
+          onClick={() => {
+            setDateFilter("all");
+            setCategoryId("");
+          }}
+          className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-50 dark:border-stone-700 dark:hover:bg-stone-800"
+        >
+          Show all {view === "income" ? "income" : "expenses"}
+        </button>
+      }
+    />
+  ) : view === "income" ? (
+    <EmptyState
+      title="Log your first payment"
+      body="Record what clients pay you to see what you actually earn each month."
+      action={addButton("income", "Add income")}
+    />
+  ) : (
+    <EmptyState
+      title="Log your first expense"
+      body="Every penni counts. Add what you spent today to get started."
+      action={addButton("expense", "Add expense")}
+    />
+  );
 
   return (
     <div className="min-h-screen">
-      <AppHeader onAddExpense={openAdd} />
+      <AppHeader onAddExpense={() => openAdd("expense")} onAddIncome={() => openAdd("income")} />
 
       <main className="mx-auto max-w-5xl space-y-4 px-4 pt-5 pb-28 sm:pb-12">
+        <MonthMoney
+          income={month.incomeTotal}
+          expenses={sum(month.expenses)}
+          loading={!month.loaded}
+          onAddIncome={() => openAdd("income")}
+        />
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <MonthSummary
-            expenses={monthExpenses}
+            expenses={month.expenses}
             previousTotal={month.previousTotal}
             loading={!month.loaded}
           />
           <BudgetRing
             budget={budget}
-            spent={sum(monthExpenses)}
+            spent={sum(month.expenses)}
             token={token}
             onBudgetUpdated={setBudget}
             loading={budgetLoading || !month.loaded}
           />
         </div>
 
-        <CategoryBreakdown expenses={expenses} periodLabel={periodLabel} loading={listLoading} />
+        {view === "expense" && (
+          <CategoryBreakdown expenses={items} periodLabel={periodLabel} loading={listLoading} />
+        )}
 
-        <div className="pt-3">
+        <div className="space-y-3 pt-3">
+          <ViewTabs view={view} onChange={setView} />
           <FilterBar
             dateFilter={dateFilter}
             onDateFilterChange={setDateFilter}
@@ -233,38 +297,90 @@ export default function Dashboard() {
             categories={categories}
             categoryId={categoryId}
             onCategoryChange={setCategoryId}
-            onExport={() => exportExpensesToCsv(expenses)}
-            canExport={expenses.length > 0}
+            showCategory={view === "expense"}
+            onExport={() => KINDS[view].exportCsv(items)}
+            canExport={!listLoading && items.length > 0}
           />
         </div>
 
-        <ExpenseList
-          expenses={expenses}
-          loading={listLoading}
-          onSelect={(expense) => setForm({ expense })}
-          emptyState={emptyState}
-        />
+        {view === "expense" ? (
+          <ExpenseList
+            expenses={items}
+            loading={listLoading}
+            onSelect={(item) => setForm({ kind: "expense", item })}
+            emptyState={emptyState}
+          />
+        ) : (
+          <IncomeList
+            incomes={items}
+            loading={listLoading}
+            onSelect={(item) => setForm({ kind: "income", item })}
+            emptyState={emptyState}
+          />
+        )}
       </main>
 
-      {/* Phones: round add button in the corner, within thumb reach. */}
+      {/* Phones: round add button in the corner; adds to the list being shown. */}
       <button
         type="button"
-        onClick={openAdd}
-        aria-label="Add expense"
+        onClick={() => openAdd(view)}
+        aria-label={view === "income" ? "Add income" : "Add expense"}
         className="fixed right-5 bottom-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-900/25 hover:bg-brand-700 sm:hidden"
       >
         <Plus size={26} strokeWidth={2.5} />
       </button>
 
       <ExpenseFormModal
-        key={form ? form.expense?.id || "new" : "closed"}
-        open={Boolean(form)}
-        expense={form?.expense || null}
+        key={`expense-${form?.kind === "expense" ? form.item?.id || "new" : "closed"}`}
+        open={form?.kind === "expense"}
+        expense={form?.kind === "expense" ? form.item : null}
         categories={categories}
         onClose={() => setForm(null)}
         onSubmit={handleSubmit}
         onDelete={handleDelete}
       />
+      <IncomeFormModal
+        key={`income-${form?.kind === "income" ? form.item?.id || "new" : "closed"}`}
+        open={form?.kind === "income"}
+        income={form?.kind === "income" ? form.item : null}
+        onClose={() => setForm(null)}
+        onSubmit={handleSubmit}
+        onDelete={handleDelete}
+      />
+    </div>
+  );
+}
+
+function ViewTabs({ view, onChange }) {
+  const tabs = [
+    { value: "expense", label: "Expenses" },
+    { value: "income", label: "Income" },
+  ];
+  return (
+    <div
+      role="tablist"
+      aria-label="Show"
+      className="inline-flex rounded-lg bg-stone-100 p-1 dark:bg-stone-800/70"
+    >
+      {tabs.map((t) => {
+        const active = view === t.value;
+        return (
+          <button
+            key={t.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(t.value)}
+            className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+              active
+                ? "bg-white text-stone-900 shadow-sm dark:bg-stone-700 dark:text-white"
+                : "text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
+            }`}
+          >
+            {t.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
