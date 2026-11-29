@@ -1,10 +1,10 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { LogOut, Moon, Plus, Sun } from "lucide-react";
+import { Landmark, LogOut, Moon, Plus, Sun } from "lucide-react";
 import Logo from "./ui/Logo";
 import { AuthContext } from "../context/AuthContext";
 import { ThemeContext } from "../context/ThemeContext";
 
-export default function AppHeader({ onAddExpense, onAddIncome }) {
+export default function AppHeader({ onAddExpense, onAddIncome, onOpenTaxProfile }) {
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/90 backdrop-blur dark:border-stone-800 dark:bg-stone-950/90">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
@@ -26,14 +26,14 @@ export default function AppHeader({ onAddExpense, onAddIncome }) {
             <Plus size={16} strokeWidth={2.5} />
             Add expense
           </button>
-          <AccountMenu />
+          <AccountMenu onOpenTaxProfile={onOpenTaxProfile} />
         </div>
       </div>
     </header>
   );
 }
 
-function AccountMenu() {
+function AccountMenu({ onOpenTaxProfile }) {
   const { userEmail, logout } = useContext(AuthContext);
   const { darkMode, toggleDarkMode } = useContext(ThemeContext);
   const [open, setOpen] = useState(false);
@@ -80,6 +80,18 @@ function AccountMenu() {
               {userEmail}
             </p>
           )}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onOpenTaxProfile();
+            }}
+            className={itemClass}
+          >
+            <Landmark size={16} />
+            Tax profile
+          </button>
           <button type="button" role="menuitem" onClick={toggleDarkMode} className={itemClass}>
             {darkMode ? <Sun size={16} /> : <Moon size={16} />}
             {darkMode ? "Light mode" : "Dark mode"}
