@@ -10,7 +10,7 @@ router.use(authenticateToken);
 router.get("/", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, name, color, is_default, user_id
+      `SELECT id, name, color, is_default, user_id, t2125_line, deductible_pct
        FROM categories
        WHERE user_id IS NULL OR user_id = $1
        ORDER BY is_default DESC, name ASC`,

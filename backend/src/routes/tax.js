@@ -116,4 +116,120 @@ router.get("/summary", async (req, res) => {
   }
 });
 
+// T2125 Part 5 lines used by the default business categories.
+// To be confirmed by a CPA; see db/migrations/005_t2125_categories.sql.
+const T2125_LINES = {
+  8521: "Advertising",
+  8523: "Meals and entertainment (allowable part only)",
+  8690: "Insurance",
+  8710: "Interest and bank charges",
+  8760: "Business taxes, licences and memberships",
+  8810: "Office expenses",
+  8811: "Office stationery and supplies",
+  8860: "Professional fees (includes legal and accounting fees)",
+  8910: "Rent",
+  8960: "Repairs and maintenance",
+  9200: "Travel expenses",
+  9220: "Telephone and utilities",
+  9270: "Other expenses",
+  9275: "Delivery, freight and express",
+  9281: "Motor vehicle expenses (not including CCA)",
+  9945: "Business-use-of-home expenses",
+};
+
+// GET /tax/t2125?year=2026 — a draft of the T2125 numbers for one calendar year.
+//
+// Each expense counts for its business share (business_use_pct) and, for
+// categories like meals, only the deductible part (deductible_pct).
+// If the user is registered for GST/HST, the tax they paid is left out of the
+// expense, because they get it back as an input tax credit instead.
+router.get("/t2125", async (req, res) => {
+  try {
+    const year = Number(req.query.year);
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+      return res.status(400).json({ error: "year must be a 4-digit year" });
+    }
+    const userId = req.user.id;
+    const start = `${year}-01-01`;
+    const end = `${year}-12-31`;
+
+    const profile = await pool.query("SELECT gst_hst_registered FROM users WHERE id = $1", [userId]);
+    const registered = Boolean(profile.rows[0]?.gst_hst_registered);
+
+    const [income, expenses] = await Promise.all([
+      pool.query(
+        `SELECT COALESCE(SUM(amount), 0) AS gross, COALESCE(SUM(gst_hst_collected), 0) AS collected
+         FROM incomes
+         WHERE user_id = $1 AND income_date BETWEEN $2 AND $3`,
+        [userId, start, end],
+      ),
+      pool.query(
+        `SELECT
+           c.t2125_line,
+           COALESCE(c.name, 'Uncategorized') AS category,
+           COUNT(*)::int AS count,
+           SUM(base * e.business_use_pct / 100.0) AS business_amount,
+           SUM(base * e.business_use_pct / 100.0 * COALESCE(c.deductible_pct, 100) / 100.0) AS deductible
+         FROM (
+           SELECT *, amount - CASE WHEN $4::boolean THEN COALESCE(gst_hst_paid, 0) ELSE 0 END AS base
+           FROM expenses
+           WHERE user_id = $1 AND expense_date BETWEEN $2 AND $3 AND business_use_pct > 0
+         ) e
+         LEFT JOIN categories c ON c.id = e.category_id
+         GROUP BY c.t2125_line, COALESCE(c.name, 'Uncategorized')`,
+        [userId, start, end, registered],
+      ),
+    ]);
+
+    // Business expenses on a T2125 line, merged per line.
+    const byLine = new Map();
+    // Business expenses in an everyday category (or none): not on the form until recategorized.
+    const unassigned = [];
+
+    for (const row of expenses.rows) {
+      if (row.t2125_line === null) {
+        unassigned.push({
+          category: row.category,
+          amount: toNumber(row.business_amount),
+          count: row.count,
+        });
+        continue;
+      }
+      const line = byLine.get(row.t2125_line) || {
+        line: row.t2125_line,
+        label: T2125_LINES[row.t2125_line] || "Other expenses",
+        amount: 0,
+        business_amount: 0,
+        count: 0,
+        categories: [],
+      };
+      line.amount = toNumber(line.amount + Number(row.deductible));
+      line.business_amount = toNumber(line.business_amount + Number(row.business_amount));
+      line.count += row.count;
+      line.categories.push(row.category);
+      byLine.set(row.t2125_line, line);
+    }
+
+    const lines = [...byLine.values()].sort((a, b) => a.line - b.line);
+    const totalExpenses = toNumber(lines.reduce((s, l) => s + l.amount, 0));
+    const gross = toNumber(income.rows[0].gross);
+    unassigned.sort((a, b) => b.amount - a.amount);
+
+    res.json({
+      year,
+      gst_hst_registered: registered,
+      gross_income: gross, // line 8299 (before GST/HST)
+      gst_hst_collected: toNumber(income.rows[0].collected),
+      lines,
+      total_expenses: totalExpenses, // line 9368
+      net_income: toNumber(gross - totalExpenses), // line 9369, before CCA and adjustments
+      unassigned,
+      unassigned_total: toNumber(unassigned.reduce((s, u) => s + u.amount, 0)),
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
 export default router;

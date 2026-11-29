@@ -33,6 +33,25 @@ export const exportExpensesToCsv = (expenses) => {
   );
 };
 
+// The T2125 summary as rows an accountant can paste into their software.
+export const exportT2125ToCsv = (summary) => {
+  if (!summary) return;
+  const rows = [
+    ["8299", "Gross business income", summary.gross_income],
+    ...summary.lines.map((l) => [l.line, l.label, l.amount]),
+    ["9368", "Total business expenses", summary.total_expenses],
+    ["9369", "Net income (loss) before adjustments", summary.net_income],
+    ["", "", ""],
+    ["", "GST/HST collected (not income)", summary.gst_hst_collected],
+    ["", "Business expenses not on a T2125 line yet", summary.unassigned_total],
+  ];
+  downloadCsv(
+    `t2125-${summary.year}`,
+    ["Line", "Description", "Amount"],
+    rows.map(([line, label, amount]) => [line, label, amount === "" ? "" : Number(amount).toFixed(2)]),
+  );
+};
+
 export const exportIncomesToCsv = (incomes) => {
   if (!incomes?.length) return;
   downloadCsv(
