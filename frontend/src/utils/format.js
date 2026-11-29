@@ -10,3 +10,11 @@ const formatter = new Intl.NumberFormat(LOCALE, {
 });
 
 export const formatCurrency = (value) => formatter.format(Number(value) || 0);
+
+// Round amounts like limits: "$30,000"
+const wholeFormatter = new Intl.NumberFormat(LOCALE, {
+  style: "currency",
+  currency: CURRENCY,
+  maximumFractionDigits: 0,
+});
+export const formatWholeCurrency = (value) => wholeFormatter.format(Number(value) || 0);

@@ -91,6 +91,11 @@ export const updateIncome = (id, data, token) =>
 export const deleteIncome = (id, token) =>
   request(`/incomes/${id}`, { method: "DELETE", token });
 
+// GST/HST SUMMARY — asOf is the user's local "today" (YYYY-MM-DD)
+
+export const getTaxSummary = (token, asOf) =>
+  request(`/tax/summary?as_of=${encodeURIComponent(asOf)}`, { token });
+
 // TAX PROFILE
 
 export const getProfile = (token) => request("/profile", { token });

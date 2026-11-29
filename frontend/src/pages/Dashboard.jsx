@@ -12,6 +12,7 @@ import {
   updateExpense,
   updateIncome,
   getProfile,
+  getTaxSummary,
   saveProfile,
 } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
@@ -27,6 +28,7 @@ import IncomeList from "../components/IncomeList";
 import ExpenseFormModal from "../components/ExpenseFormModal";
 import IncomeFormModal from "../components/IncomeFormModal";
 import TaxProfileModal from "../components/TaxProfileModal";
+import GstHstCard from "../components/GstHstCard";
 import { chargedTax } from "../utils/tax";
 import { exportExpensesToCsv, exportIncomesToCsv } from "../utils/exportCsv";
 import { businessAmount } from "../utils/business";
@@ -123,6 +125,9 @@ export default function Dashboard() {
   const [profile, setProfile] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
 
+  // GST/HST threshold and balance; reloads with everything else.
+  const [taxSummary, setTaxSummary] = useState({ loaded: false, data: null });
+
   // { kind: "expense" | "income", item: null (add) or {...} (edit) }, or null = closed
   const [form, setForm] = useState(null);
 
@@ -161,6 +166,17 @@ export default function Dashboard() {
         previousTotal: Array.isArray(lastMonth) ? sum(lastMonth) : null,
         incomeTotal: Array.isArray(income) ? sum(income) : 0,
       });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [token, reloadCount]);
+
+  useEffect(() => {
+    if (!token) return;
+    let stale = false;
+    getTaxSummary(token, toLocalDateString()).then((data) => {
+      if (!stale) setTaxSummary({ loaded: true, data: data?.error ? null : data });
     });
     return () => {
       stale = true;
@@ -298,6 +314,13 @@ export default function Dashboard() {
           expenses={month.expenses.reduce((s, e) => s + businessAmount(e), 0)}
           loading={!month.loaded}
           onAddIncome={() => openAdd("income")}
+        />
+
+        <GstHstCard
+          profile={profile}
+          summary={taxSummary.data}
+          loading={!taxSummary.loaded}
+          onOpenTaxProfile={() => setProfileOpen(true)}
         />
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
