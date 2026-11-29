@@ -26,12 +26,25 @@ const allowedOrigins = process.env.CORS_ORIGINS
   ? process.env.CORS_ORIGINS.split(",").map((o) => o.trim())
   : ["http://localhost:5173", "https://every-penni.vercel.app"];
 
+// Vercel preview deployments of this project, e.g.
+// https://every-penni-git-<branch>-daniel-alberto-rojas-barcos-projects.vercel.app
+// The URL changes per branch/deploy, so match the pattern. The team-slug suffix
+// belongs to this Vercel account, so other people's deployments can't match.
+// Set CORS_ALLOW_VERCEL_PREVIEWS=false to turn it off.
+const vercelPreviewOrigin =
+  /^https:\/\/every-penni-[a-z0-9-]+-daniel-alberto-rojas-barcos-projects\.vercel\.app$/;
+const allowVercelPreviews = process.env.CORS_ALLOW_VERCEL_PREVIEWS !== "false";
+
+const isAllowedOrigin = (origin) =>
+  allowedOrigins.includes(origin) ||
+  (allowVercelPreviews && vercelPreviewOrigin.test(origin));
+
 // MIDDLEWARE
 app.use(
   cors({
     origin: (origin, callback) => {
       // Requests without Origin (curl, health checks) are allowed; auth still applies.
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || isAllowedOrigin(origin)) {
         return callback(null, true);
       }
       return callback(null, false);

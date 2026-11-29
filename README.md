@@ -112,6 +112,7 @@ PORT=3000
 # Optional
 DATABASE_SSL=false          # only for a local Postgres without SSL (Neon needs SSL)
 CORS_ORIGINS=http://localhost:5173,https://every-penni.vercel.app
+CORS_ALLOW_VERCEL_PREVIEWS=true   # also allow this project's Vercel preview URLs
 JWT_EXPIRES_IN=1h
 ```
 
