@@ -18,7 +18,8 @@ const MAX_PAGE_SIZE = 1000;
 
 // Validates the body shared by POST and PUT. Returns { error } or { values }.
 const validateExpenseBody = async (body, userId) => {
-  const { category_id, amount, description, expense_date } = body ?? {};
+  const { category_id, amount, description, expense_date, business_use_pct, gst_hst_paid } =
+    body ?? {};
 
   const parsedAmount = parseAmount(amount);
   if (parsedAmount === null) {
@@ -34,6 +35,32 @@ const validateExpenseBody = async (body, userId) => {
   }
   if (description && description.length > MAX_DESCRIPTION) {
     return { error: `description must be at most ${MAX_DESCRIPTION} characters` };
+  }
+
+  // Optional on PUT so older clients don't wipe them: undefined = keep as is.
+  let businessUsePct;
+  if (business_use_pct !== undefined) {
+    const pct = Number(business_use_pct);
+    const isNumberLike =
+      typeof business_use_pct === "number" ||
+      (typeof business_use_pct === "string" && business_use_pct.trim() !== "");
+    if (!isNumberLike || !Number.isInteger(pct) || pct < 0 || pct > 100) {
+      return { error: "business_use_pct must be a whole number from 0 to 100" };
+    }
+    businessUsePct = pct;
+  }
+
+  // GST/HST is included in what you paid, so it can't be more than the amount.
+  let gstHstPaid;
+  if (gst_hst_paid !== undefined) {
+    if (gst_hst_paid === null || gst_hst_paid === "") {
+      gstHstPaid = null;
+    } else {
+      gstHstPaid = parseAmount(gst_hst_paid);
+      if (gstHstPaid === null || gstHstPaid > parsedAmount) {
+        return { error: "gst_hst_paid must be between 0 and the amount" };
+      }
+    }
   }
 
   let categoryId = null;
@@ -55,6 +82,8 @@ const validateExpenseBody = async (body, userId) => {
       amount: parsedAmount,
       description: description?.trim() || null,
       expenseDate: expense_date,
+      businessUsePct,
+      gstHstPaid,
     },
   };
 };
@@ -68,8 +97,9 @@ router.post("/", async (req, res) => {
     if (error) return res.status(400).json({ error });
 
     const result = await pool.query(
-      `INSERT INTO expenses (user_id, category_id, amount, description, expense_date)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO expenses
+         (user_id, category_id, amount, description, expense_date, business_use_pct, gst_hst_paid)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
       [
         user_id,
@@ -77,6 +107,8 @@ router.post("/", async (req, res) => {
         values.amount,
         values.description,
         values.expenseDate,
+        values.businessUsePct ?? 100,
+        values.gstHstPaid ?? null,
       ],
     );
 
@@ -127,6 +159,8 @@ router.get("/", async (req, res) => {
         e.amount,
         e.description,
         e.expense_date,
+        e.business_use_pct,
+        e.gst_hst_paid,
         e.created_at,
         e.updated_at,
         c.name AS category_name,
@@ -196,6 +230,8 @@ router.put("/:id", async (req, res) => {
            amount = $2,
            description = $3,
            expense_date = $4,
+           business_use_pct = COALESCE($7, business_use_pct),
+           gst_hst_paid = CASE WHEN $8 THEN $9 ELSE gst_hst_paid END,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $5 AND user_id = $6
        RETURNING *`,
@@ -206,6 +242,9 @@ router.put("/:id", async (req, res) => {
         values.expenseDate,
         expenseId,
         user_id,
+        values.businessUsePct ?? null,
+        values.gstHstPaid !== undefined,
+        values.gstHstPaid ?? null,
       ],
     );
 

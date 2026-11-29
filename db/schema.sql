@@ -28,6 +28,10 @@ CREATE TABLE expenses (
     amount DECIMAL(10,2) NOT NULL CHECK (amount >= 0),
     description TEXT,
     expense_date DATE NOT NULL,
+    -- 100 = business, 0 = personal, in between = partly business (e.g. a phone)
+    business_use_pct SMALLINT NOT NULL DEFAULT 100 CHECK (business_use_pct BETWEEN 0 AND 100),
+    -- GST/HST included in the amount, if known
+    gst_hst_paid DECIMAL(10,2) CHECK (gst_hst_paid >= 0),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
