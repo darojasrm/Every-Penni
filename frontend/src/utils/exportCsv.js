@@ -21,12 +21,14 @@ export const exportExpensesToCsv = (expenses) => {
   if (!expenses?.length) return;
   downloadCsv(
     "expenses",
-    ["Date", "Description", "Category", "Amount"],
+    ["Date", "Description", "Category", "Amount", "GST/HST paid", "Business use %"],
     expenses.map((e) => [
       e.expense_date || "",
       e.description || "",
       e.category_name || "Uncategorized",
       e.amount || "0",
+      e.gst_hst_paid ?? "",
+      e.business_use_pct ?? 100,
     ]),
   );
 };

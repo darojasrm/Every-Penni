@@ -4,6 +4,7 @@ import { formatCurrency } from "../utils/format";
 import { formatDayLabel } from "../utils/dates";
 import { getCategoryStyle, UNCATEGORIZED } from "../utils/categories";
 import CategoryIcon from "./ui/CategoryIcon";
+import { businessUseLabel } from "../utils/business";
 
 // Expenses grouped under "Today", "Yesterday", "Thu, Nov 27"… with a daily total.
 export default function ExpenseList({ expenses, loading, onSelect, emptyState }) {
@@ -49,6 +50,7 @@ export function DayGroups({ items, dateKey, children: renderRow }) {
 
 function ExpenseRow({ expense, onSelect }) {
   const style = getCategoryStyle(expense.category_name ? expense.color : "gray");
+  const useLabel = businessUseLabel(expense);
 
   return (
     <li>
@@ -69,6 +71,17 @@ function ExpenseRow({ expense, onSelect }) {
           </span>
           <span className="block text-xs text-stone-500 dark:text-stone-400">
             {expense.category_name || UNCATEGORIZED}
+            {useLabel && (
+              <span
+                className={`ml-1.5 rounded px-1.5 py-px text-[11px] font-medium ${
+                  useLabel === "Personal"
+                    ? "bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
+                    : "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+                }`}
+              >
+                {useLabel}
+              </span>
+            )}
           </span>
         </span>
         <span className="text-[15px] font-semibold text-stone-900 tabular-nums dark:text-stone-100">
