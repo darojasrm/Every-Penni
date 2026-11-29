@@ -14,6 +14,7 @@ CREATE TABLE users (
 CREATE TABLE categories (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name VARCHAR(100) NOT NULL,
+    color VARCHAR(20) DEFAULT 'gray',
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     is_default BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

@@ -108,7 +108,15 @@ Create a `.env` file inside `backend/`:
 DATABASE_URL=your_database_url
 JWT_SECRET=your_jwt_secret
 PORT=3000
+
+# Optional
+DATABASE_SSL=false          # only for a local Postgres without SSL (Neon needs SSL)
+CORS_ORIGINS=http://localhost:5173,https://every-penni.vercel.app
+CORS_ALLOW_VERCEL_PREVIEWS=true   # also allow this project's Vercel preview URLs
+JWT_EXPIRES_IN=1h
 ```
+
+The server refuses to start without `JWT_SECRET`.
 
 Start backend:
 
@@ -129,6 +137,10 @@ Create a `.env.local` file inside `frontend/`:
 
 ```env
 VITE_API_URL=http://localhost:3000
+
+# Optional (defaults: CAD, en-US)
+VITE_CURRENCY=CAD
+VITE_LOCALE=en-US
 ```
 
 Start frontend:
@@ -145,6 +157,8 @@ Run the SQL files inside the `db/` folder in this order:
 
 1. `schema.sql`
 2. `seed.sql`
+
+For an existing database, apply the files in `db/migrations/` in order. Each one is safe to re-run.
 
 ---
 

@@ -1,20 +1,23 @@
 import { useEffect, useState, useContext } from "react";
 import { createExpense, getCategories } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
+import { toLocalDateString } from "../utils/dates";
 
 export default function AddExpense({ onExpenseAdded }) {
   const { token } = useContext(AuthContext);
 
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
-  const [expenseDate, setExpenseDate] = useState("");
+  const [expenseDate, setExpenseDate] = useState(toLocalDateString);
+  const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState("");
 
   useEffect(() => {
     const fetchCategories = async () => {
+      if (!token) return;
       try {
-        const data = await getCategories();
+        const data = await getCategories(token);
         setCategories(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Error loading categories in AddExpense:", err);
@@ -23,7 +26,7 @@ export default function AddExpense({ onExpenseAdded }) {
     };
 
     fetchCategories();
-  }, []);
+  }, [token]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,17 +38,19 @@ export default function AddExpense({ onExpenseAdded }) {
       category_id: categoryId || null,
     };
 
+    setSaving(true);
     const data = await createExpense(newExpense, token);
+    setSaving(false);
 
-    if (data.id) {
+    if (data?.id) {
       setAmount("");
       setDescription("");
-      setExpenseDate("");
+      setExpenseDate(toLocalDateString());
       setCategoryId("");
 
       onExpenseAdded();
     } else {
-      alert(data.error || "Error creating expense");
+      alert(data?.error || "Error creating expense");
     }
   };
 
@@ -62,6 +67,9 @@ export default function AddExpense({ onExpenseAdded }) {
         <input
           className={inputClasses}
           type="number"
+          inputMode="decimal"
+          min="0"
+          step="0.01"
           placeholder="Amount"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
@@ -99,8 +107,11 @@ export default function AddExpense({ onExpenseAdded }) {
         </select>
       </div>
 
-      <button className="w-full bg-emerald-500 text-white py-3 rounded-lg hover:bg-emerald-600 transition">
-        Add Expense
+      <button
+        disabled={saving}
+        className="w-full bg-emerald-500 text-white py-3 rounded-lg hover:bg-emerald-600 transition disabled:opacity-60"
+      >
+        {saving ? "Saving..." : "Add Expense"}
       </button>
     </form>
   );

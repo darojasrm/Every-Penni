@@ -1,3 +1,5 @@
+import { toLocalDateString } from "./dates";
+
 export const exportExpensesToCsv = (expenses) => {
   if (!expenses || expenses.length === 0) {
     alert("No expenses to export.");
@@ -24,7 +26,7 @@ export const exportExpensesToCsv = (expenses) => {
     )
     .join("\n");
 
-  const blob = new Blob([csvContent], {
+  const blob = new Blob(["\uFEFF" + csvContent], {
     type: "text/csv;charset=utf-8;",
   });
 
@@ -32,7 +34,7 @@ export const exportExpensesToCsv = (expenses) => {
 
   const link = document.createElement("a");
   link.href = url;
-  const today = new Date().toISOString().split("T")[0];
+  const today = toLocalDateString();
   link.setAttribute("download", `every-penni-expenses-${today}.csv`);
   document.body.appendChild(link);
   link.click();

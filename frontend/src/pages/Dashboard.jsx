@@ -12,6 +12,7 @@ import BudgetCard from "../components/BudgetCard";
 import LoadingCard from "../components/LoadingCard";
 import { exportExpensesToCsv } from "../utils/exportCsv";
 import { ThemeContext } from "../context/ThemeContext";
+import { toLocalDateString } from "../utils/dates";
 
 export default function Dashboard() {
   const { token, logout } = useContext(AuthContext);
@@ -32,7 +33,7 @@ export default function Dashboard() {
 
   const getDateRange = useCallback(() => {
     const today = new Date();
-    const formatDate = (date) => date.toISOString().split("T")[0];
+    const formatDate = toLocalDateString;
 
     if (selectedDateFilter === "today") {
       const date = formatDate(today);
@@ -82,7 +83,7 @@ export default function Dashboard() {
 
   const getCurrentMonthRange = useCallback(() => {
     const today = new Date();
-    const formatDate = (date) => date.toISOString().split("T")[0];
+    const formatDate = toLocalDateString;
 
     const start = new Date(today.getFullYear(), today.getMonth(), 1);
     const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
@@ -135,8 +136,9 @@ export default function Dashboard() {
 
   useEffect(() => {
     const loadCategories = async () => {
+      if (!token) return;
       try {
-        const data = await getCategories();
+        const data = await getCategories(token);
         setCategories(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Error loading categories:", err);
@@ -144,7 +146,7 @@ export default function Dashboard() {
     };
 
     loadCategories();
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     if (token) {

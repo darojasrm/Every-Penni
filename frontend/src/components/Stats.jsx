@@ -1,4 +1,5 @@
 import { calculateStats } from "../utils/calcStats";
+import { formatCurrency } from "../utils/format";
 
 export default function Stats({ expenses }) {
   const { total, count, average } = calculateStats(expenses);
@@ -10,7 +11,7 @@ export default function Stats({ expenses }) {
         <p className="text-gray-500 dark:text-gray-400 text-sm">Total Spent</p>
 
         <h2 className="text-2xl font-bold text-emerald-500">
-          ${total.toFixed(2)}
+          {formatCurrency(total)}
         </h2>
       </div>
 
@@ -28,7 +29,7 @@ export default function Stats({ expenses }) {
         <p className="text-gray-500 dark:text-gray-400 text-sm">Average</p>
 
         <h2 className="text-2xl font-bold text-emerald-500">
-          ${average.toFixed(2)}
+          {formatCurrency(average)}
         </h2>
       </div>
     </div>

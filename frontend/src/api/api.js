@@ -1,135 +1,81 @@
 const API_URL = import.meta.env.VITE_API_URL;
 
-export const register = async (data) => {
-  const res = await fetch(`${API_URL}/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-
-  const result = await res.json();
-
-  if (!res.ok) {
-    return { error: result.error || "Sign up failed." };
-  }
-  return result;
+// Called when the API answers 401 (token missing or expired), so the app can
+// log out instead of silently showing empty data. Registered by AuthProvider.
+let onUnauthorized = () => {};
+export const setUnauthorizedHandler = (handler) => {
+  onUnauthorized = handler;
 };
 
-export const login = async (data) => {
-  const res = await fetch(`${API_URL}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  const result = await res.json();
+// Shared fetch wrapper: always returns parsed JSON, or { error } on failure.
+const request = async (path, { method = "GET", body, token } = {}) => {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-  if (!res.ok) {
-    return { error: result.error || "Login failed." };
+  let res;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    return { error: "Can't reach the server. Check your connection." };
   }
 
-  return result;
+  const data = await res.json().catch(() => null);
+
+  if (res.status === 401 && token) {
+    onUnauthorized();
+  }
+
+  if (!res.ok) {
+    return { error: data?.error || "Something went wrong." };
+  }
+
+  return data;
 };
 
-export const getExpenses = async (token, filters = {}) => {
+export const register = (data) =>
+  request("/auth/register", { method: "POST", body: data });
+
+export const login = (data) =>
+  request("/auth/login", { method: "POST", body: data });
+
+export const getExpenses = (token, filters = {}) => {
   const params = new URLSearchParams();
 
-  if (filters.category_id) params.append("category_id", filters.category_id);
-  if (filters.start_date) params.append("start_date", filters.start_date);
-  if (filters.end_date) params.append("end_date", filters.end_date);
-  if (filters.limit) params.append("limit", filters.limit);
-  if (filters.offset) params.append("offset", filters.offset);
-  if (filters.sort_by) params.append("sort_by", filters.sort_by);
-  if (filters.sort_order) params.append("sort_order", filters.sort_order);
-
-  const url = `${API_URL}/expenses${params.toString() ? `?${params.toString()}` : ""}`;
-
-  const res = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-
-  const data = await res.json();
-
-  if (!res.ok) {
-    return { error: data.error || "Error loading expenses." };
+  for (const key of [
+    "category_id",
+    "start_date",
+    "end_date",
+    "limit",
+    "offset",
+    "sort_by",
+    "sort_order",
+  ]) {
+    if (filters[key]) params.append(key, filters[key]);
   }
 
-  return data;
-};
-export const createExpense = async (data, token) => {
-  const res = await fetch(`${API_URL}/expenses`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(data),
-  });
-  return res.json();
+  const query = params.toString();
+  return request(`/expenses${query ? `?${query}` : ""}`, { token });
 };
 
-export const updateExpense = async (id, data, token) => {
-  const res = await fetch(`${API_URL}/expenses/${id}`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(data),
-  });
-  return res.json();
-};
+export const createExpense = (data, token) =>
+  request("/expenses", { method: "POST", body: data, token });
 
-export const deleteExpense = async (id, token) => {
-  const res = await fetch(`${API_URL}/expenses/${id}`, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  return res.json();
-};
+export const updateExpense = (id, data, token) =>
+  request(`/expenses/${id}`, { method: "PUT", body: data, token });
 
-// src/api/api.js
-export const getCategories = async () => {
-  const res = await fetch(`${API_URL}/categories`);
-  return res.json();
-};
+export const deleteExpense = (id, token) =>
+  request(`/expenses/${id}`, { method: "DELETE", token });
 
-// BUDGET  FUNCTIONS
+export const getCategories = (token) => request("/categories", { token });
 
-export const getBudget = async (token) => {
-  const res = await fetch(`${API_URL}/budgets`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+// BUDGET FUNCTIONS
 
-  const data = await res.json();
+export const getBudget = (token) => request("/budgets", { token });
 
-  if (!res.ok) {
-    return { error: data.error || "Error loading budget." };
-  }
-
-  return data;
-};
-
-export const saveBudget = async (amount, token) => {
-  const res = await fetch(`${API_URL}/budgets`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({ amount }),
-  });
-
-  const data = await res.json();
-
-  if (!res.ok) {
-    return { error: data.error || "Error saving budget." };
-  }
-
-  return data;
-};
+export const saveBudget = (amount, token) =>
+  request("/budgets", { method: "POST", body: { amount }, token });
