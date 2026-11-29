@@ -20,6 +20,10 @@ CREATE TABLE categories (
     color VARCHAR(20) DEFAULT 'gray',
     user_id UUID REFERENCES users(id) ON DELETE CASCADE,
     is_default BOOLEAN DEFAULT FALSE,
+    -- Line of form T2125 this category goes on (NULL = everyday, not on the form)
+    t2125_line SMALLINT,
+    -- Share of a business expense that can be deducted (meals: 50)
+    deductible_pct SMALLINT NOT NULL DEFAULT 100 CHECK (deductible_pct BETWEEN 0 AND 100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
