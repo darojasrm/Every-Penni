@@ -32,6 +32,20 @@ CREATE TABLE expenses (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Income (client payments). amount is before GST/HST; the tax charged on top
+-- goes in gst_hst_collected.
+CREATE TABLE incomes (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    amount DECIMAL(10,2) NOT NULL CHECK (amount > 0),
+    gst_hst_collected DECIMAL(10,2) CHECK (gst_hst_collected >= 0),
+    client VARCHAR(200),
+    description TEXT,
+    income_date DATE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Recurring Expenses
 CREATE TABLE recurring_expenses (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -75,6 +89,8 @@ CREATE INDEX idx_expenses_user_id ON expenses(user_id);
 CREATE INDEX idx_expenses_category_id ON expenses(category_id);
 CREATE INDEX idx_expenses_date ON expenses(expense_date);
 
+CREATE INDEX idx_incomes_user_date ON incomes(user_id, income_date);
+
 CREATE INDEX idx_categories_user_id ON categories(user_id);
 
 CREATE INDEX idx_budgets_user_id ON budgets(user_id);
@@ -96,6 +112,10 @@ FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TRIGGER update_expenses_updated_at
 BEFORE UPDATE ON expenses
+FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_incomes_updated_at
+BEFORE UPDATE ON incomes
 FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 
