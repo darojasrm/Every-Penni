@@ -29,6 +29,7 @@ import ExpenseFormModal from "../components/ExpenseFormModal";
 import IncomeFormModal from "../components/IncomeFormModal";
 import TaxProfileModal from "../components/TaxProfileModal";
 import GstHstCard from "../components/GstHstCard";
+import T2125Page from "./T2125Page";
 import { chargedTax } from "../utils/tax";
 import { exportExpensesToCsv, exportIncomesToCsv } from "../utils/exportCsv";
 import { businessAmount } from "../utils/business";
@@ -124,6 +125,7 @@ export default function Dashboard() {
   // { province, gst_hst_registered } once loaded; null while loading or if it failed.
   const [profile, setProfile] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [page, setPage] = useState("dashboard"); // "dashboard" | "t2125"
 
   // GST/HST threshold and balance; reloads with everything else.
   const [taxSummary, setTaxSummary] = useState({ loaded: false, data: null });
@@ -290,7 +292,12 @@ export default function Dashboard() {
         onAddExpense={() => openAdd("expense")}
         onAddIncome={() => openAdd("income")}
         onOpenTaxProfile={() => setProfileOpen(true)}
+        onOpenT2125={() => setPage("t2125")}
       />
+
+      {page === "t2125" ? (
+        <T2125Page key={reloadCount} onBack={() => setPage("dashboard")} />
+      ) : (
 
       <main className="mx-auto max-w-5xl space-y-4 px-4 pt-5 pb-28 sm:pb-12">
         {profile && !profile.province && (
@@ -374,13 +381,16 @@ export default function Dashboard() {
           />
         )}
       </main>
+      )}
 
       {/* Phones: round add button in the corner; adds to the list being shown. */}
       <button
         type="button"
         onClick={() => openAdd(view)}
         aria-label={view === "income" ? "Add income" : "Add expense"}
-        className="fixed right-5 bottom-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-900/25 hover:bg-brand-700 sm:hidden"
+        className={`fixed right-5 bottom-5 z-30 h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-900/25 hover:bg-brand-700 sm:hidden ${
+          page === "dashboard" ? "flex" : "hidden"
+        }`}
       >
         <Plus size={26} strokeWidth={2.5} />
       </button>

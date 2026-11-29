@@ -1,4 +1,5 @@
 import { Download } from "lucide-react";
+import CategoryOptions from "./ui/CategoryOptions";
 import { DATE_FILTERS } from "../utils/dates";
 
 const fieldClass =
@@ -53,11 +54,7 @@ export default function FilterBar({
                 className={fieldClass}
               >
                 <option value="">All categories</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
+                <CategoryOptions categories={categories} />
               </select>
             </>
           )}

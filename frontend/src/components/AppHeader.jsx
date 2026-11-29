@@ -1,10 +1,10 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { Landmark, LogOut, Moon, Plus, Sun } from "lucide-react";
+import { FileText, Landmark, LogOut, Moon, Plus, Sun } from "lucide-react";
 import Logo from "./ui/Logo";
 import { AuthContext } from "../context/AuthContext";
 import { ThemeContext } from "../context/ThemeContext";
 
-export default function AppHeader({ onAddExpense, onAddIncome, onOpenTaxProfile }) {
+export default function AppHeader({ onAddExpense, onAddIncome, onOpenTaxProfile, onOpenT2125 }) {
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/90 backdrop-blur dark:border-stone-800 dark:bg-stone-950/90">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
@@ -26,14 +26,14 @@ export default function AppHeader({ onAddExpense, onAddIncome, onOpenTaxProfile 
             <Plus size={16} strokeWidth={2.5} />
             Add expense
           </button>
-          <AccountMenu onOpenTaxProfile={onOpenTaxProfile} />
+          <AccountMenu onOpenTaxProfile={onOpenTaxProfile} onOpenT2125={onOpenT2125} />
         </div>
       </div>
     </header>
   );
 }
 
-function AccountMenu({ onOpenTaxProfile }) {
+function AccountMenu({ onOpenTaxProfile, onOpenT2125 }) {
   const { userEmail, logout } = useContext(AuthContext);
   const { darkMode, toggleDarkMode } = useContext(ThemeContext);
   const [open, setOpen] = useState(false);
@@ -91,6 +91,18 @@ function AccountMenu({ onOpenTaxProfile }) {
           >
             <Landmark size={16} />
             Tax profile
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onOpenT2125();
+            }}
+            className={itemClass}
+          >
+            <FileText size={16} />
+            T2125 summary
           </button>
           <button type="button" role="menuitem" onClick={toggleDarkMode} className={itemClass}>
             {darkMode ? <Sun size={16} /> : <Moon size={16} />}

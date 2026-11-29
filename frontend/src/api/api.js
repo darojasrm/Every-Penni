@@ -96,6 +96,8 @@ export const deleteIncome = (id, token) =>
 export const getTaxSummary = (token, asOf) =>
   request(`/tax/summary?as_of=${encodeURIComponent(asOf)}`, { token });
 
+export const getT2125 = (token, year) => request(`/tax/t2125?year=${Number(year)}`, { token });
+
 // TAX PROFILE
 
 export const getProfile = (token) => request("/profile", { token });

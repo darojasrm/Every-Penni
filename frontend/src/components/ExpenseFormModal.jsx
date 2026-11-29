@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CategoryOptions from "./ui/CategoryOptions";
 import { Trash2 } from "lucide-react";
 import Modal from "./ui/Modal";
 import MoneyInput from "./ui/MoneyInput";
@@ -158,11 +159,7 @@ export default function ExpenseFormModal({
               className={inputClass}
             >
               <option value="">None</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
+              <CategoryOptions categories={categories} />
             </select>
           </div>
         </div>
