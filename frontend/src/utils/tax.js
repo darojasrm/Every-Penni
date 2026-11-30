@@ -3,8 +3,8 @@
 // CRA before relying on them (they change, e.g. Nova Scotia went from 15 % to 14 %
 // HST on April 1, 2025).
 //
-// rate       = what you charge and track in Every Penni (GST or HST), as a fraction.
-// otherTax   = a separate provincial tax Every Penni doesn't track yet.
+// rate       = what you charge and track in Loonly (GST or HST), as a fraction.
+// otherTax   = a separate provincial tax Loonly doesn't track yet.
 export const PROVINCES = [
   { code: "AB", name: "Alberta", tax: "GST", rate: 0.05 },
   { code: "BC", name: "British Columbia", tax: "GST", rate: 0.05, otherTax: "7% PST" },

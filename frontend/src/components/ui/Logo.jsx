@@ -15,7 +15,7 @@ export default function Logo({ size = "md", showName = true }) {
       </div>
       {showName && (
         <span className={`${text} whitespace-nowrap font-semibold tracking-tight text-stone-900 dark:text-white`}>
-          Every Penni
+          Loonly
         </span>
       )}
     </div>

@@ -1,4 +1,4 @@
-// How someone uses Every Penni decides what the dashboard shows.
+// How someone uses Loonly decides what the dashboard shows.
 //   personal: personal spending only (no income, GST/HST or T2125)
 //   business: self-employed, everything; new expenses are business
 //   both:     a job plus a side business; everything, new expenses are personal

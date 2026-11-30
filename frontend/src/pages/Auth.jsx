@@ -163,7 +163,7 @@ export default function AuthPage({ initialMode = "login", onBack }) {
         </div>
 
         <div className="mb-8 flex flex-col items-center text-center">
-          <h1 className="sr-only">Every Penni</h1>
+          <h1 className="sr-only">Loonly</h1>
           <Logo size="lg" />
 
           <p className="text-stone-500 dark:text-stone-300 mt-3">

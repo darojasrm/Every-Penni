@@ -1,4 +1,4 @@
-# Every Penni
+# Loonly
 
 A full-stack personal finance tracking application built to help users manage expenses, visualize spending habits, and organize transactions by category.
 
