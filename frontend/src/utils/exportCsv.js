@@ -56,9 +56,10 @@ export const exportIncomesToCsv = (incomes) => {
   if (!incomes?.length) return;
   downloadCsv(
     "income",
-    ["Date", "Client", "Description", "Amount (before GST/HST)", "GST/HST collected"],
+    ["Date", "Type", "Client / from", "Description", "Amount (before GST/HST)", "GST/HST collected"],
     incomes.map((i) => [
       i.income_date || "",
+      i.is_business === false ? "Personal" : "Business",
       i.client || "",
       i.description || "",
       i.amount || "0",

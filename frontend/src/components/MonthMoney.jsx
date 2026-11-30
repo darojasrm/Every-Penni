@@ -3,12 +3,14 @@ import Card, { Skeleton } from "./ui/Card";
 import { formatCurrency } from "../utils/format";
 import { monthName } from "../utils/dates";
 
-// Income, business expenses and what's left (earned) for the current month.
-// Only the business share of each expense counts (a personal expense counts 0,
-// a phone used 30 % for work counts 30 %), so "earned" is close to the
-// business profit the T2125 asks for.
-export default function MonthMoney({ income, expenses, loading, onAddIncome }) {
+// Three numbers for the current month.
+// variant "business": business income, business costs and earned. Only the
+//   business share of each expense counts (a phone used 30 % for work counts
+//   30 %), so "earned" is close to the business profit the T2125 asks for.
+// variant "personal": all income, all spending and what's left (saved).
+export default function MonthMoney({ income, expenses, loading, onAddIncome, variant = "business" }) {
   const earned = income - expenses;
+  const personal = variant === "personal";
 
   return (
     <Card className="p-0">
@@ -28,10 +30,14 @@ export default function MonthMoney({ income, expenses, loading, onAddIncome }) {
             <span className="text-brand-700 dark:text-brand-300">{formatCurrency(income)}</span>
           )}
         </Stat>
-        <Stat label="Business costs" shortLabel="Costs" loading={loading}>
+        <Stat
+          label={personal ? "Spent" : "Business costs"}
+          shortLabel={personal ? undefined : "Costs"}
+          loading={loading}
+        >
           {formatCurrency(expenses)}
         </Stat>
-        <Stat label="Earned" loading={loading}>
+        <Stat label={personal ? "Saved" : "Earned"} loading={loading}>
           <span className={earned < 0 ? "text-red-600 dark:text-red-400" : ""}>
             {earned < 0 ? "−" : ""}
             {formatCurrency(Math.abs(earned))}

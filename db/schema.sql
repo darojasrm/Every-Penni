@@ -9,6 +9,8 @@ CREATE TABLE users (
     -- Tax profile: province code (decides the GST/HST rate) and GST/HST registration
     province CHAR(2) CHECK (province IN ('AB','BC','MB','NB','NL','NS','NT','NU','ON','PE','QC','SK','YT')),
     gst_hst_registered BOOLEAN NOT NULL DEFAULT FALSE,
+    -- 'personal' | 'business' | 'both'; NULL until the user picks one
+    usage_mode VARCHAR(10) CHECK (usage_mode IN ('personal', 'business', 'both')),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -53,6 +55,8 @@ CREATE TABLE incomes (
     client VARCHAR(200),
     description TEXT,
     income_date DATE NOT NULL,
+    -- true = client payment (GST/HST and T2125); false = personal (salary, refunds…)
+    is_business BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
