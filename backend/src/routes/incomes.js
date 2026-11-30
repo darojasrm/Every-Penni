@@ -17,7 +17,7 @@ const MAX_PAGE_SIZE = 1000;
 const NOT_FOUND = { error: "Income not found or unauthorized" };
 
 const COLUMNS =
-  "id, user_id, amount, gst_hst_collected, client, description, income_date, created_at, updated_at";
+  "id, user_id, amount, gst_hst_collected, client, description, income_date, is_business, created_at, updated_at";
 
 const optionalText = (value, max, field) => {
   if (value == null || value === "") return { value: null };
@@ -29,7 +29,14 @@ const optionalText = (value, max, field) => {
 
 // Validates the body shared by POST and PUT. Returns { error } or { values }.
 const validateIncomeBody = (body) => {
-  const { amount, gst_hst_collected, client, description, income_date } = body ?? {};
+  const { amount, gst_hst_collected, client, description, income_date, is_business } = body ?? {};
+
+  // is_business: true = client payment (counts for GST/HST and the T2125),
+  // false = personal income such as a salary. Optional: undefined keeps the
+  // stored value on PUT and means business on POST (older clients).
+  if (is_business !== undefined && typeof is_business !== "boolean") {
+    return { error: "is_business must be true or false" };
+  }
 
   const parsedAmount = parseAmount(amount);
   if (parsedAmount === null || parsedAmount === 0) {
@@ -46,6 +53,11 @@ const validateIncomeBody = (body) => {
     }
   }
 
+  // GST/HST is only charged on business income.
+  if (is_business === false && gst !== null) {
+    return { error: "Personal income can't have GST/HST collected" };
+  }
+
   if (!isValidDate(income_date)) {
     return { error: "income_date must be a valid date (YYYY-MM-DD)" };
   }
@@ -57,6 +69,7 @@ const validateIncomeBody = (body) => {
 
   return {
     values: [parsedAmount, gst, clientField.value, descriptionField.value, income_date],
+    isBusiness: is_business,
   };
 };
 
@@ -107,14 +120,15 @@ router.get("/", async (req, res) => {
 
 router.post("/", async (req, res) => {
   try {
-    const { error, values } = validateIncomeBody(req.body);
+    const { error, values, isBusiness } = validateIncomeBody(req.body);
     if (error) return res.status(400).json({ error });
 
     const result = await pool.query(
-      `INSERT INTO incomes (amount, gst_hst_collected, client, description, income_date, user_id)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO incomes
+         (amount, gst_hst_collected, client, description, income_date, user_id, is_business)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING ${COLUMNS}`,
-      [...values, req.user.id],
+      [...values, req.user.id, isBusiness ?? true],
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
@@ -127,16 +141,17 @@ router.put("/:id", async (req, res) => {
   try {
     if (!isUuid(req.params.id)) return res.status(404).json(NOT_FOUND);
 
-    const { error, values } = validateIncomeBody(req.body);
+    const { error, values, isBusiness } = validateIncomeBody(req.body);
     if (error) return res.status(400).json({ error });
 
     // Ownership check and update in one statement.
     const result = await pool.query(
       `UPDATE incomes
-       SET amount = $1, gst_hst_collected = $2, client = $3, description = $4, income_date = $5
+       SET amount = $1, gst_hst_collected = $2, client = $3, description = $4, income_date = $5,
+           is_business = COALESCE($8, is_business)
        WHERE id = $6 AND user_id = $7
        RETURNING ${COLUMNS}`,
-      [...values, req.params.id, req.user.id],
+      [...values, req.params.id, req.user.id, isBusiness ?? null],
     );
     if (result.rows.length === 0) return res.status(404).json(NOT_FOUND);
     res.json(result.rows[0]);

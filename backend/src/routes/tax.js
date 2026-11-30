@@ -51,7 +51,7 @@ router.get("/summary", async (req, res) => {
       pool.query(
         `SELECT date_trunc('quarter', income_date)::date AS start, SUM(amount) AS total
          FROM incomes
-         WHERE user_id = $1 AND income_date BETWEEN $2 AND $3
+         WHERE user_id = $1 AND income_date BETWEEN $2 AND $3 AND is_business
          GROUP BY 1`,
         [userId, windowStart, today],
       ),
@@ -61,7 +61,7 @@ router.get("/summary", async (req, res) => {
            COALESCE(SUM(gst_hst_collected) FILTER (WHERE income_date >= $2), 0) AS quarter,
            COALESCE(SUM(gst_hst_collected), 0) AS year
          FROM incomes
-         WHERE user_id = $1 AND income_date BETWEEN $3 AND $4`,
+         WHERE user_id = $1 AND income_date BETWEEN $3 AND $4 AND is_business`,
         [userId, currentQuarterStart, yearStart, today],
       ),
       // GST/HST you paid, only the business share counts (input tax credits).
@@ -160,7 +160,7 @@ router.get("/t2125", async (req, res) => {
       pool.query(
         `SELECT COALESCE(SUM(amount), 0) AS gross, COALESCE(SUM(gst_hst_collected), 0) AS collected
          FROM incomes
-         WHERE user_id = $1 AND income_date BETWEEN $2 AND $3`,
+         WHERE user_id = $1 AND income_date BETWEEN $2 AND $3 AND is_business`,
         [userId, start, end],
       ),
       pool.query(
