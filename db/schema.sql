@@ -11,6 +11,9 @@ CREATE TABLE users (
     gst_hst_registered BOOLEAN NOT NULL DEFAULT FALSE,
     -- 'personal' | 'business' | 'both'; NULL until the user picks one
     usage_mode VARCHAR(10) CHECK (usage_mode IN ('personal', 'business', 'both')),
+    -- When the user accepted the terms and privacy policy, and which version
+    terms_accepted_at TIMESTAMP,
+    terms_version VARCHAR(20),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

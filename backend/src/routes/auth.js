@@ -13,6 +13,9 @@ const PASSWORD_MIN = 6;
 // bcrypt only uses the first 72 bytes; reject longer input instead of silently truncating.
 const PASSWORD_MAX = 72;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "1h";
+// Date of the terms of use and privacy policy shown at sign-up. Change it
+// whenever those pages change, so each account records which version it accepted.
+const TERMS_VERSION = "2026-11-29";
 
 // 10 attempts per 15 minutes per IP on login/register.
 const authLimiter = rateLimit({
@@ -28,10 +31,16 @@ const normalizeEmail = (email) =>
 router.post("/register", authLimiter, async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
-    const { password } = req.body ?? {};
+    const { password, accept_terms } = req.body ?? {};
 
     if (!email || !password)
       return res.status(400).json({ error: "Email and password required" });
+
+    if (accept_terms !== true) {
+      return res
+        .status(400)
+        .json({ error: "Please accept the terms of use and privacy policy to create an account." });
+    }
 
     if (!isValidEmail(email)) {
       return res.status(400).json({ error: "Please enter a valid email." });
@@ -62,10 +71,11 @@ router.post("/register", authLimiter, async (req, res) => {
 
     // ON CONFLICT avoids a race between "check exists" and "insert".
     const result = await pool.query(
-      `INSERT INTO users (email, password_hash) VALUES ($1, $2)
+      `INSERT INTO users (email, password_hash, terms_accepted_at, terms_version)
+       VALUES ($1, $2, CURRENT_TIMESTAMP, $3)
        ON CONFLICT (email) DO NOTHING
        RETURNING id, email, created_at`,
-      [email, hashed],
+      [email, hashed, TERMS_VERSION],
     );
 
     if (result.rows.length === 0) {
