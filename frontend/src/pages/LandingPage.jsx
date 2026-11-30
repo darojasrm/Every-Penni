@@ -341,6 +341,14 @@ export default function LandingPage({ onGetStarted, onLogIn }) {
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between dark:text-stone-400">
           <p>© {new Date().getFullYear()} Every Penni. Made in Canada.</p>
           <p>Every Penni helps you keep records. It isn't tax or legal advice.</p>
+          <p className="flex gap-4">
+            <a href="#privacy" className="hover:text-stone-800 hover:underline dark:hover:text-stone-200">
+              Privacy
+            </a>
+            <a href="#terms" className="hover:text-stone-800 hover:underline dark:hover:text-stone-200">
+              Terms
+            </a>
+          </p>
         </div>
       </footer>
     </div>

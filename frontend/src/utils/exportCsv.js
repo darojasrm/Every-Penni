@@ -17,6 +17,19 @@ const downloadCsv = (name, headers, rows) => {
   URL.revokeObjectURL(url);
 };
 
+// Everything the API returns for "Download my data", as a JSON file.
+export const downloadMyData = (data) => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", `every-penni-my-data-${toLocalDateString()}.json`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
 export const exportExpensesToCsv = (expenses) => {
   if (!expenses?.length) return;
   downloadCsv(

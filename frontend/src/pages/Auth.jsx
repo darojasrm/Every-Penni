@@ -13,6 +13,7 @@ export default function AuthPage({ initialMode = "login", onBack }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptTerms, setAcceptTerms] = useState(false);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -34,6 +35,7 @@ export default function AuthPage({ initialMode = "login", onBack }) {
     if (!email || !password || !confirmPassword) return true;
     if (!passwordLongEnough) return true;
     if (!passwordsMatch) return true;
+    if (!acceptTerms) return true;
     return false;
   }, [
     loading,
@@ -42,6 +44,7 @@ export default function AuthPage({ initialMode = "login", onBack }) {
     confirmPassword,
     passwordLongEnough,
     passwordsMatch,
+    acceptTerms,
   ]);
 
   const loginDisabled = useMemo(() => {
@@ -83,6 +86,11 @@ export default function AuthPage({ initialMode = "login", onBack }) {
       return;
     }
 
+    if (!isLogin && !acceptTerms) {
+      setError("Please accept the terms of use and privacy policy.");
+      return;
+    }
+
     try {
       setLoading(true);
 
@@ -95,7 +103,7 @@ export default function AuthPage({ initialMode = "login", onBack }) {
           setError(data.error || "Login failed.");
         }
       } else {
-        const data = await register({ email, password });
+        const data = await register({ email, password, accept_terms: acceptTerms });
 
         if (data.user?.id || data.id) {
           setSuccess("Account created successfully. Please log in.");
@@ -293,6 +301,28 @@ export default function AuthPage({ initialMode = "login", onBack }) {
             </div>
           )}
 
+          {!isLogin && (
+            <label className="flex items-start gap-2.5 text-sm text-stone-600 dark:text-stone-300">
+              <input
+                type="checkbox"
+                checked={acceptTerms}
+                onChange={(e) => setAcceptTerms(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
+              />
+              <span>
+                I agree to the{" "}
+                <a href="#terms" target="_blank" rel="noreferrer" className="font-medium text-brand-600 underline dark:text-brand-400">
+                  terms of use
+                </a>{" "}
+                and the{" "}
+                <a href="#privacy" target="_blank" rel="noreferrer" className="font-medium text-brand-600 underline dark:text-brand-400">
+                  privacy policy
+                </a>
+                , including that my data is stored in the United States.
+              </span>
+            </label>
+          )}
+
           <button
             type="submit"
             disabled={isLogin ? loginDisabled : signupDisabled}
@@ -317,6 +347,16 @@ export default function AuthPage({ initialMode = "login", onBack }) {
           >
             {isLogin ? "Sign up" : "Login"}
           </button>
+        </p>
+
+        <p className="mt-4 text-center text-xs text-stone-400">
+          <a href="#privacy" className="hover:underline">
+            Privacy
+          </a>
+          {" · "}
+          <a href="#terms" className="hover:underline">
+            Terms
+          </a>
         </p>
       </div>
     </div>

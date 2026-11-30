@@ -91,6 +91,13 @@ export const updateIncome = (id, data, token) =>
 export const deleteIncome = (id, token) =>
   request(`/incomes/${id}`, { method: "DELETE", token });
 
+// YOUR DATA AND ACCOUNT
+
+export const exportMyData = (token) => request("/profile/export", { token });
+
+export const deleteAccount = (password, token) =>
+  request("/profile", { method: "DELETE", body: { password }, token });
+
 // GST/HST SUMMARY — asOf is the user's local "today" (YYYY-MM-DD)
 
 export const getTaxSummary = (token, asOf) =>
