@@ -1,10 +1,20 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { FileText, Landmark, LogOut, Moon, Plus, Sun } from "lucide-react";
+import { FileText, Landmark, LogOut, Moon, Plus, SlidersHorizontal, Sun } from "lucide-react";
+import { usageLabel } from "../utils/usage";
 import Logo from "./ui/Logo";
 import { AuthContext } from "../context/AuthContext";
 import { ThemeContext } from "../context/ThemeContext";
 
-export default function AppHeader({ onAddExpense, onAddIncome, onOpenTaxProfile, onOpenT2125 }) {
+// showBusiness = false (personal mode) hides the tax tools.
+export default function AppHeader({
+  onAddExpense,
+  onAddIncome,
+  onOpenTaxProfile,
+  onOpenT2125,
+  onOpenUsage,
+  usageMode,
+  showBusiness = true,
+}) {
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/90 backdrop-blur dark:border-stone-800 dark:bg-stone-950/90">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
@@ -26,14 +36,20 @@ export default function AppHeader({ onAddExpense, onAddIncome, onOpenTaxProfile,
             <Plus size={16} strokeWidth={2.5} />
             Add expense
           </button>
-          <AccountMenu onOpenTaxProfile={onOpenTaxProfile} onOpenT2125={onOpenT2125} />
+          <AccountMenu
+            onOpenTaxProfile={onOpenTaxProfile}
+            onOpenT2125={onOpenT2125}
+            onOpenUsage={onOpenUsage}
+            usageMode={usageMode}
+            showBusiness={showBusiness}
+          />
         </div>
       </div>
     </header>
   );
 }
 
-function AccountMenu({ onOpenTaxProfile, onOpenT2125 }) {
+function AccountMenu({ onOpenTaxProfile, onOpenT2125, onOpenUsage, usageMode, showBusiness }) {
   const { userEmail, logout } = useContext(AuthContext);
   const { darkMode, toggleDarkMode } = useContext(ThemeContext);
   const [open, setOpen] = useState(false);
@@ -85,25 +101,42 @@ function AccountMenu({ onOpenTaxProfile, onOpenT2125 }) {
             role="menuitem"
             onClick={() => {
               setOpen(false);
-              onOpenTaxProfile();
+              onOpenUsage();
             }}
             className={itemClass}
           >
-            <Landmark size={16} />
-            Tax profile
+            <SlidersHorizontal size={16} />
+            <span className="flex-1">Using as</span>
+            <span className="text-xs text-stone-400">{usageLabel(usageMode)}</span>
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onOpenT2125();
-            }}
-            className={itemClass}
-          >
-            <FileText size={16} />
-            T2125 summary
-          </button>
+          {showBusiness && (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenTaxProfile();
+                }}
+                className={itemClass}
+              >
+                <Landmark size={16} />
+                Tax profile
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenT2125();
+                }}
+                className={itemClass}
+              >
+                <FileText size={16} />
+                T2125 summary
+              </button>
+            </>
+          )}
           <button type="button" role="menuitem" onClick={toggleDarkMode} className={itemClass}>
             {darkMode ? <Sun size={16} /> : <Moon size={16} />}
             {darkMode ? "Light mode" : "Dark mode"}

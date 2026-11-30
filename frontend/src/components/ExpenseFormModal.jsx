@@ -25,8 +25,13 @@ export default function ExpenseFormModal({
   onClose,
   onSubmit,
   onDelete,
+  // Personal mode: no GST/HST or business/personal fields.
+  showBusinessFields = true,
+  // What a new expense starts as: 100 = business, 0 = personal.
+  defaultBusinessPct = 100,
 }) {
   const isEdit = Boolean(expense);
+  const startPct = expense ? expense.business_use_pct : defaultBusinessPct;
   const [amount, setAmount] = useState(expense ? String(Number(expense.amount)) : "");
   const [gst, setGst] = useState(
     expense?.gst_hst_paid != null ? String(Number(expense.gst_hst_paid)) : "",
@@ -34,9 +39,9 @@ export default function ExpenseFormModal({
   const [description, setDescription] = useState(expense?.description || "");
   const [date, setDate] = useState(expense?.expense_date || toLocalDateString());
   const [categoryId, setCategoryId] = useState(expense?.category_id || "");
-  const [use, setUse] = useState(useFromPct(expense?.business_use_pct));
+  const [use, setUse] = useState(useFromPct(startPct));
   const [partlyPct, setPartlyPct] = useState(
-    useFromPct(expense?.business_use_pct) === "partly" ? String(expense.business_use_pct) : "50",
+    useFromPct(startPct) === "partly" ? String(startPct) : "50",
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -82,7 +87,11 @@ export default function ExpenseFormModal({
   return (
     <Modal open={open} onClose={onClose} title={isEdit ? "Edit expense" : "Add expense"}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
+        <div
+          className={
+            showBusinessFields ? "grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3" : undefined
+          }
+        >
           <div>
             <label htmlFor="amount" className={labelClass}>
               Amount
@@ -98,24 +107,28 @@ export default function ExpenseFormModal({
               }}
             />
           </div>
-          <div>
-            <label htmlFor="gst-paid" className={labelClass}>
-              GST/HST
-            </label>
-            <MoneyInput
-              id="gst-paid"
-              placeholder="Optional"
-              value={gst}
-              onChange={(v) => {
-                setGst(v);
-                clearError();
-              }}
-            />
-          </div>
+          {showBusinessFields && (
+            <div>
+              <label htmlFor="gst-paid" className={labelClass}>
+                GST/HST
+              </label>
+              <MoneyInput
+                id="gst-paid"
+                placeholder="Optional"
+                value={gst}
+                onChange={(v) => {
+                  setGst(v);
+                  clearError();
+                }}
+              />
+            </div>
+          )}
         </div>
-        <p className="-mt-2 text-xs text-stone-500 dark:text-stone-400">
-          Enter the total you paid. GST/HST is the tax shown on the receipt, if any.
-        </p>
+        {showBusinessFields && (
+          <p className="-mt-2 text-xs text-stone-500 dark:text-stone-400">
+            Enter the total you paid. GST/HST is the tax shown on the receipt, if any.
+          </p>
+        )}
 
         <div>
           <label htmlFor="description" className={labelClass}>
@@ -164,63 +177,65 @@ export default function ExpenseFormModal({
           </div>
         </div>
 
-        <fieldset>
-          <legend className={labelClass}>Used for</legend>
-          <div className="flex rounded-lg bg-stone-100 p-1 dark:bg-stone-800">
-            {USE_OPTIONS.map((o) => (
-              <label
-                key={o.value}
-                className={`flex-1 cursor-pointer rounded-md px-2 py-1.5 text-center text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
-                  use === o.value
-                    ? "bg-white text-stone-900 shadow-sm dark:bg-stone-700 dark:text-white"
-                    : "text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="use"
-                  value={o.value}
-                  checked={use === o.value}
-                  onChange={() => {
-                    setUse(o.value);
-                    clearError();
-                  }}
-                  className="sr-only"
-                />
-                {o.label}
-              </label>
-            ))}
-          </div>
-          {use === "partly" && (
-            <div className="mt-2.5 flex items-center gap-2 text-sm text-stone-600 dark:text-stone-300">
-              <label htmlFor="business-pct" className="whitespace-nowrap">
-                Business share
-              </label>
-              <div className="relative w-24">
-                <input
-                  id="business-pct"
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  max="99"
-                  step="1"
-                  value={partlyPct}
-                  onChange={(e) => {
-                    setPartlyPct(e.target.value);
-                    clearError();
-                  }}
-                  className={`${inputClass} pr-7 tabular-nums`}
-                />
-                <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-stone-400">
-                  %
+        {showBusinessFields && (
+          <fieldset>
+            <legend className={labelClass}>Used for</legend>
+            <div className="flex rounded-lg bg-stone-100 p-1 dark:bg-stone-800">
+              {USE_OPTIONS.map((o) => (
+                <label
+                  key={o.value}
+                  className={`flex-1 cursor-pointer rounded-md px-2 py-1.5 text-center text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+                    use === o.value
+                      ? "bg-white text-stone-900 shadow-sm dark:bg-stone-700 dark:text-white"
+                      : "text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="use"
+                    value={o.value}
+                    checked={use === o.value}
+                    onChange={() => {
+                      setUse(o.value);
+                      clearError();
+                    }}
+                    className="sr-only"
+                  />
+                  {o.label}
+                </label>
+              ))}
+            </div>
+            {use === "partly" && (
+              <div className="mt-2.5 flex items-center gap-2 text-sm text-stone-600 dark:text-stone-300">
+                <label htmlFor="business-pct" className="whitespace-nowrap">
+                  Business share
+                </label>
+                <div className="relative w-24">
+                  <input
+                    id="business-pct"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    max="99"
+                    step="1"
+                    value={partlyPct}
+                    onChange={(e) => {
+                      setPartlyPct(e.target.value);
+                      clearError();
+                    }}
+                    className={`${inputClass} pr-7 tabular-nums`}
+                  />
+                  <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-stone-400">
+                    %
+                  </span>
+                </div>
+                <span className="hidden text-xs text-stone-500 sm:inline dark:text-stone-400">
+                  e.g. a phone you use 30% for work
                 </span>
               </div>
-              <span className="hidden text-xs text-stone-500 sm:inline dark:text-stone-400">
-                e.g. a phone you use 30% for work
-              </span>
-            </div>
-          )}
-        </fieldset>
+            )}
+          </fieldset>
+        )}
 
         {error && (
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">

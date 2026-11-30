@@ -9,12 +9,26 @@ import { taxLabel } from "../utils/tax";
 
 const money = (value) => Math.round(Number(value) * 100) / 100;
 
-// Add (income = null) or edit a client payment. The amount is before GST/HST,
-// because that's the figure the $30,000 small-supplier threshold counts.
+// Add (income = null) or edit an income.
+// Business income is a client payment: the amount is before GST/HST, because
+// that's the figure the $30,000 small-supplier threshold counts.
+// Personal income (salary, a tax refund…) has no GST/HST and never counts for tax.
 // `chargedTax` = the user's province entry when they're registered (e.g. 13% HST),
 // used to offer a one-tap GST/HST amount. null = no suggestion.
-export default function IncomeFormModal({ open, income, chargedTax, onClose, onSubmit, onDelete }) {
+// `incomeKind` = "business" | "personal" (fixed by the usage mode) or "choose".
+export default function IncomeFormModal({
+  open,
+  income,
+  chargedTax,
+  incomeKind = "business",
+  onClose,
+  onSubmit,
+  onDelete,
+}) {
   const isEdit = Boolean(income);
+  const [isBusiness, setIsBusiness] = useState(
+    income ? income.is_business !== false : incomeKind === "business",
+  );
   const [amount, setAmount] = useState(income ? String(Number(income.amount)) : "");
   const [gst, setGst] = useState(
     income?.gst_hst_collected != null ? String(Number(income.gst_hst_collected)) : "",
@@ -32,7 +46,7 @@ export default function IncomeFormModal({ open, income, chargedTax, onClose, onS
       setError("Enter an amount greater than 0.");
       return;
     }
-    const tax = gst === "" ? null : Number(gst);
+    const tax = !isBusiness || gst === "" ? null : Number(gst);
     if (tax !== null && (!Number.isFinite(tax) || tax < 0 || tax > value)) {
       setError("GST/HST must be between 0 and the amount.");
       return;
@@ -49,6 +63,7 @@ export default function IncomeFormModal({ open, income, chargedTax, onClose, onS
       client: client.trim(),
       description: description.trim(),
       income_date: date,
+      is_business: isBusiness,
     });
     setSaving(false);
 
@@ -60,14 +75,49 @@ export default function IncomeFormModal({ open, income, chargedTax, onClose, onS
   // e.g. $1,000 at 13% HST -> 130. Hidden until there's a valid amount.
   const amountValue = Number(amount);
   const suggestedTax =
-    chargedTax && amount !== "" && Number.isFinite(amountValue) && amountValue > 0
+    isBusiness && chargedTax && amount !== "" && Number.isFinite(amountValue) && amountValue > 0
       ? money(amountValue * chargedTax.rate)
       : null;
 
   return (
     <Modal open={open} onClose={onClose} title={isEdit ? "Edit income" : "Add income"}>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
+        {incomeKind === "choose" && (
+          <fieldset>
+            <legend className="sr-only">Type of income</legend>
+            <div className="flex rounded-lg bg-stone-100 p-1 dark:bg-stone-800">
+              {[
+                { value: false, label: "Personal (salary…)" },
+                { value: true, label: "Business (client)" },
+              ].map((o) => (
+                <label
+                  key={String(o.value)}
+                  className={`flex-1 cursor-pointer rounded-md px-2 py-1.5 text-center text-sm font-medium transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+                    isBusiness === o.value
+                      ? "bg-white text-stone-900 shadow-sm dark:bg-stone-700 dark:text-white"
+                      : "text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="income-kind"
+                    checked={isBusiness === o.value}
+                    onChange={() => {
+                      setIsBusiness(o.value);
+                      clearError();
+                    }}
+                    className="sr-only"
+                  />
+                  {o.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        <div
+          className={isBusiness ? "grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3" : undefined}
+        >
           <div>
             <label htmlFor="income-amount" className={labelClass}>
               Amount
@@ -83,46 +133,50 @@ export default function IncomeFormModal({ open, income, chargedTax, onClose, onS
               large
             />
           </div>
-          <div>
-            <label htmlFor="income-gst" className={labelClass}>
-              GST/HST
-            </label>
-            <MoneyInput
-              id="income-gst"
-              placeholder="Optional"
-              value={gst}
-              onChange={(v) => {
-                setGst(v);
-                clearError();
-              }}
-            />
-          </div>
-        </div>
-        <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-stone-500 dark:text-stone-400">
-          <p>Enter the amount before tax. Add GST/HST only if you charged it on the invoice.</p>
-          {suggestedTax !== null && (
-            <button
-              type="button"
-              onClick={() => {
-                setGst(String(suggestedTax));
-                clearError();
-              }}
-              className="shrink-0 rounded-md bg-brand-50 px-2 py-1 font-medium text-brand-800 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25"
-            >
-              Add {taxLabel(chargedTax)}: {formatCurrency(suggestedTax)}
-            </button>
+          {isBusiness && (
+            <div>
+              <label htmlFor="income-gst" className={labelClass}>
+                GST/HST
+              </label>
+              <MoneyInput
+                id="income-gst"
+                placeholder="Optional"
+                value={gst}
+                onChange={(v) => {
+                  setGst(v);
+                  clearError();
+                }}
+              />
+            </div>
           )}
         </div>
+        {isBusiness && (
+          <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-stone-500 dark:text-stone-400">
+            <p>Enter the amount before tax. Add GST/HST only if you charged it on the invoice.</p>
+            {suggestedTax !== null && (
+              <button
+                type="button"
+                onClick={() => {
+                  setGst(String(suggestedTax));
+                  clearError();
+                }}
+                className="shrink-0 rounded-md bg-brand-50 px-2 py-1 font-medium text-brand-800 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25"
+              >
+                Add {taxLabel(chargedTax)}: {formatCurrency(suggestedTax)}
+              </button>
+            )}
+          </div>
+        )}
 
         <div>
           <label htmlFor="income-client" className={labelClass}>
-            Client
+            {isBusiness ? "Client" : "From"}
           </label>
           <input
             id="income-client"
             type="text"
             maxLength={200}
-            placeholder="Acme Inc."
+            placeholder={isBusiness ? "Acme Inc." : "Employer, CRA refund…"}
             value={client}
             onChange={(e) => setClient(e.target.value)}
             className={inputClass}
@@ -138,7 +192,7 @@ export default function IncomeFormModal({ open, income, chargedTax, onClose, onS
               id="income-description"
               type="text"
               maxLength={500}
-              placeholder="Logo design, invoice #12"
+              placeholder={isBusiness ? "Logo design, invoice #12" : "November pay"}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className={inputClass}

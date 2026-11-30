@@ -31,6 +31,8 @@ import TaxProfileModal from "../components/TaxProfileModal";
 import GstHstCard from "../components/GstHstCard";
 import T2125Page from "./T2125Page";
 import { chargedTax } from "../utils/tax";
+import { usageFeatures } from "../utils/usage";
+import UsageModeModal from "../components/UsageModeModal";
 import { exportExpensesToCsv, exportIncomesToCsv } from "../utils/exportCsv";
 import { businessAmount } from "../utils/business";
 import { DATE_FILTERS, getRangeForFilter, toLocalDateString } from "../utils/dates";
@@ -86,6 +88,7 @@ const KINDS = {
       client: i.client || "",
       description: i.description || "",
       income_date: i.income_date,
+      is_business: i.is_business !== false,
     }),
   },
 };
@@ -94,7 +97,14 @@ export default function Dashboard() {
   const { token } = useContext(AuthContext);
   const { showToast } = useToast();
 
-  const [view, setView] = useState("expense"); // which list is shown: "expense" | "income"
+  // { province, gst_hst_registered, usage_mode } once loaded; null while loading or if it failed.
+  const [profile, setProfile] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [usageOpen, setUsageOpen] = useState(false);
+  const features = usageFeatures(profile?.usage_mode);
+
+  // Which list is shown.
+  const [view, setView] = useState("expense"); // "expense" | "income"
   const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState("");
   const [dateFilter, setDateFilter] = useState("month");
@@ -112,20 +122,23 @@ export default function Dashboard() {
   const items = list.items;
   const listLoading = list.key !== filtersKey;
 
+  // Personal mode only shows everyday categories (no T2125 ones).
+  const visibleCategories = features.business
+    ? categories
+    : categories.filter((c) => c.t2125_line == null);
+
   const [month, setMonth] = useState({
     loaded: false,
     expenses: [],
     previousTotal: null,
-    incomeTotal: 0,
+    incomes: [],
   });
 
   const [budget, setBudget] = useState(null);
   const [budgetLoading, setBudgetLoading] = useState(true);
 
-  // { province, gst_hst_registered } once loaded; null while loading or if it failed.
-  const [profile, setProfile] = useState(null);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [page, setPage] = useState("dashboard"); // "dashboard" | "t2125"
+  const [selectedPage, setPage] = useState("dashboard"); // "dashboard" | "t2125"
+  const page = features.business ? selectedPage : "dashboard";
 
   // GST/HST threshold and balance; reloads with everything else.
   const [taxSummary, setTaxSummary] = useState({ loaded: false, data: null });
@@ -166,7 +179,7 @@ export default function Dashboard() {
         loaded: true,
         expenses: Array.isArray(thisMonth) ? thisMonth : [],
         previousTotal: Array.isArray(lastMonth) ? sum(lastMonth) : null,
-        incomeTotal: Array.isArray(income) ? sum(income) : 0,
+        incomes: Array.isArray(income) ? income : [],
       });
     });
     return () => {
@@ -274,8 +287,12 @@ export default function Dashboard() {
     />
   ) : view === "income" ? (
     <EmptyState
-      title="Log your first payment"
-      body="Record what clients pay you to see what you actually earn each month."
+      title={features.business ? "Log your first payment" : "Log your income"}
+      body={
+        features.business
+          ? "Record what clients pay you to see what you actually earn each month."
+          : "Add your pay or any other income to see how much you save each month."
+      }
       action={addButton("income", "Add income")}
     />
   ) : (
@@ -293,6 +310,9 @@ export default function Dashboard() {
         onAddIncome={() => openAdd("income")}
         onOpenTaxProfile={() => setProfileOpen(true)}
         onOpenT2125={() => setPage("t2125")}
+        onOpenUsage={() => setUsageOpen(true)}
+        usageMode={profile?.usage_mode}
+        showBusiness={features.business}
       />
 
       {page === "t2125" ? (
@@ -300,7 +320,7 @@ export default function Dashboard() {
       ) : (
 
       <main className="mx-auto max-w-5xl space-y-4 px-4 pt-5 pb-28 sm:pb-12">
-        {profile && !profile.province && (
+        {features.business && profile && profile.usage_mode && !profile.province && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-3.5 text-sm text-brand-900 dark:border-brand-800 dark:bg-brand-500/10 dark:text-brand-100">
             <p>
               <span className="font-medium">Set your province</span> so Every Penni can track
@@ -316,19 +336,31 @@ export default function Dashboard() {
           </div>
         )}
 
-        <MonthMoney
-          income={month.incomeTotal}
-          expenses={month.expenses.reduce((s, e) => s + businessAmount(e), 0)}
-          loading={!month.loaded}
-          onAddIncome={() => openAdd("income")}
-        />
+        {features.business ? (
+          <>
+            <MonthMoney
+              income={sum(month.incomes.filter((i) => i.is_business !== false))}
+              expenses={month.expenses.reduce((s, e) => s + businessAmount(e), 0)}
+              loading={!month.loaded}
+              onAddIncome={() => openAdd("income")}
+            />
 
-        <GstHstCard
-          profile={profile}
-          summary={taxSummary.data}
-          loading={!taxSummary.loaded}
-          onOpenTaxProfile={() => setProfileOpen(true)}
-        />
+            <GstHstCard
+              profile={profile}
+              summary={taxSummary.data}
+              loading={!taxSummary.loaded}
+              onOpenTaxProfile={() => setProfileOpen(true)}
+            />
+          </>
+        ) : (
+          <MonthMoney
+            variant="personal"
+            income={sum(month.incomes)}
+            expenses={sum(month.expenses)}
+            loading={!month.loaded}
+            onAddIncome={() => openAdd("income")}
+          />
+        )}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <MonthSummary
@@ -356,7 +388,7 @@ export default function Dashboard() {
             onDateFilterChange={setDateFilter}
             customRange={customRange}
             onCustomRangeChange={setCustomRange}
-            categories={categories}
+            categories={visibleCategories}
             categoryId={categoryId}
             onCategoryChange={setCategoryId}
             showCategory={view === "expense"}
@@ -378,6 +410,7 @@ export default function Dashboard() {
             loading={listLoading}
             onSelect={(item) => setForm({ kind: "income", item })}
             emptyState={emptyState}
+            showKind={features.incomeKind === "choose"}
           />
         )}
       </main>
@@ -399,7 +432,16 @@ export default function Dashboard() {
         key={`expense-${form?.kind === "expense" ? form.item?.id || "new" : "closed"}`}
         open={form?.kind === "expense"}
         expense={form?.kind === "expense" ? form.item : null}
-        categories={categories}
+        categories={
+          // Keep the edited expense's own category in the list even if it's hidden in this mode.
+          features.business
+            ? categories
+            : categories.filter(
+                (c) => c.t2125_line == null || c.id === form?.item?.category_id,
+              )
+        }
+        showBusinessFields={features.business}
+        defaultBusinessPct={features.defaultBusinessPct}
         onClose={() => setForm(null)}
         onSubmit={handleSubmit}
         onDelete={handleDelete}
@@ -408,7 +450,8 @@ export default function Dashboard() {
         key={`income-${form?.kind === "income" ? form.item?.id || "new" : "closed"}`}
         open={form?.kind === "income"}
         income={form?.kind === "income" ? form.item : null}
-        chargedTax={chargedTax(profile)}
+        chargedTax={features.business ? chargedTax(profile) : null}
+        incomeKind={features.incomeKind}
         onClose={() => setForm(null)}
         onSubmit={handleSubmit}
         onDelete={handleDelete}
@@ -424,6 +467,24 @@ export default function Dashboard() {
           setProfile(data);
           setProfileOpen(false);
           showToast("Tax profile saved");
+          return {};
+        }}
+      />
+      <UsageModeModal
+        key={`usage-${usageOpen}-${profile?.usage_mode || "none"}`}
+        open={Boolean(profile) && (!profile.usage_mode || usageOpen)}
+        required={Boolean(profile) && !profile.usage_mode}
+        current={profile?.usage_mode}
+        onClose={() => setUsageOpen(false)}
+        onSave={async (usage_mode) => {
+          const data = await saveProfile({ usage_mode }, token);
+          if (data?.error) return { error: data.error };
+          const firstTime = !profile.usage_mode;
+          setProfile(data);
+          // A business category filter would be invisible in personal mode.
+          if (usage_mode === "personal") setCategoryId("");
+          setUsageOpen(false);
+          if (!firstTime) showToast("Saved. Nothing you've logged was deleted.");
           return {};
         }}
       />
