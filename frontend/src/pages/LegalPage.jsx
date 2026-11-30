@@ -87,14 +87,14 @@ function Privacy() {
     <>
       <Heading title="Privacy policy" />
       <p>
-        Every Penni helps you track income, expenses and taxes. This page explains, in plain
+        Loonly helps you track income, expenses and taxes. This page explains, in plain
         words, what we collect, why, where it's kept and what you can do about it. It follows
         Canada's privacy law (PIPEDA) and Quebec's Law 25.
       </p>
 
       <section className="space-y-2">
         <h2>Who we are</h2>
-        <p>Every Penni is a small business based in Canada.</p>
+        <p>Loonly is a small business based in Canada.</p>
         <Contact />
       </section>
 
@@ -127,7 +127,7 @@ function Privacy() {
       <section className="space-y-2">
         <h2>Why we use it</h2>
         <p>
-          Only to run Every Penni: to show you your records and summaries, to keep your account
+          Only to run Loonly: to show you your records and summaries, to keep your account
           secure, and to answer you if you contact us. We never sell your information or use it
           for advertising.
         </p>
@@ -174,7 +174,7 @@ function Privacy() {
             <strong>Delete it:</strong> account menu → Delete account removes everything.
           </li>
           <li>
-            <strong>Withdraw consent:</strong> stop using Every Penni and delete your account.
+            <strong>Withdraw consent:</strong> stop using Loonly and delete your account.
           </li>
           <li>
             <strong>Complain:</strong> contact us first; you can also go to the Office of the
@@ -208,14 +208,14 @@ function Terms() {
     <>
       <Heading title="Terms of use" />
       <p>
-        These terms are the agreement between you and Every Penni when you use the app. By
+        These terms are the agreement between you and Loonly when you use the app. By
         creating an account you accept them, together with the privacy policy.
       </p>
 
       <section className="space-y-2">
-        <h2>Who can use Every Penni</h2>
+        <h2>Who can use Loonly</h2>
         <p>
-          You need to be at least 18 and able to agree to these terms. Every Penni is built for
+          You need to be at least 18 and able to agree to these terms. Loonly is built for
           people in Canada and works in Canadian dollars.
         </p>
       </section>
@@ -229,9 +229,9 @@ function Terms() {
       </section>
 
       <section className="space-y-2">
-        <h2>What Every Penni is, and isn't</h2>
+        <h2>What Loonly is, and isn't</h2>
         <p>
-          Every Penni is a record-keeping tool. The GST/HST figures and the T2125 summary are
+          Loonly is a record-keeping tool. The GST/HST figures and the T2125 summary are
           estimates based on what you've entered. They are{" "}
           <strong>not tax, legal or accounting advice</strong>. You're responsible for your own
           tax returns and filings; check the numbers with the Canada Revenue Agency or an
@@ -250,7 +250,7 @@ function Terms() {
       <section className="space-y-2">
         <h2>Fair use</h2>
         <ul>
-          <li>Don't use Every Penni for anything illegal.</li>
+          <li>Don't use Loonly for anything illegal.</li>
           <li>Don't try to access other people's accounts or data, or to break the service.</li>
           <li>Don't overload it with automated requests.</li>
         </ul>
@@ -270,7 +270,7 @@ function Terms() {
       <section className="space-y-2">
         <h2>Availability and liability</h2>
         <p>
-          We work to keep Every Penni running and your data safe, but we can't promise it will
+          We work to keep Loonly running and your data safe, but we can't promise it will
           always be available or error-free. Keep your own copies of important records (you can
           export them any time). To the extent the law allows, we aren't liable for indirect
           losses, such as tax penalties caused by relying on the estimates. Nothing in these terms
@@ -281,7 +281,7 @@ function Terms() {
       <section className="space-y-2">
         <h2>Ending</h2>
         <p>
-          You can stop using Every Penni and delete your account whenever you like. If we ever
+          You can stop using Loonly and delete your account whenever you like. If we ever
           close the service, we'll give you notice and time to download your data.
         </p>
       </section>

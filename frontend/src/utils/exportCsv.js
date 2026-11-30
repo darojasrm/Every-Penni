@@ -10,7 +10,7 @@ const downloadCsv = (name, headers, rows) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.setAttribute("download", `every-penni-${name}-${toLocalDateString()}.csv`);
+  link.setAttribute("download", `loonly-${name}-${toLocalDateString()}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -23,7 +23,7 @@ export const downloadMyData = (data) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.setAttribute("download", `every-penni-my-data-${toLocalDateString()}.json`);
+  link.setAttribute("download", `loonly-my-data-${toLocalDateString()}.json`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

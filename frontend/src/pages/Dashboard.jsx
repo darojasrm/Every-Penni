@@ -322,7 +322,7 @@ export default function Dashboard() {
   ) : (
     <EmptyState
       title="Log your first expense"
-      body="Every penni counts. Add what you spent today to get started."
+      body="Every loonie counts. Add what you spent today to get started."
       action={addButton("expense", "Add expense")}
     />
   );
@@ -349,7 +349,7 @@ export default function Dashboard() {
         {features.business && profile && profile.usage_mode && !profile.province && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-3.5 text-sm text-brand-900 dark:border-brand-800 dark:bg-brand-500/10 dark:text-brand-100">
             <p>
-              <span className="font-medium">Set your province</span> so Every Penni can track
+              <span className="font-medium">Set your province</span> so Loonly can track
               GST/HST the way it works where you live.
             </p>
             <button

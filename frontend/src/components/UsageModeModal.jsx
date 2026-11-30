@@ -5,7 +5,7 @@ import { USAGE_OPTIONS } from "../utils/usage";
 
 const ICONS = { personal: Wallet, business: Briefcase, both: Layers };
 
-// "How will you use Every Penni?" Shown once after login while the profile has
+// "How will you use Loonly?" Shown once after login while the profile has
 // no usage mode, and from the account menu to change it later.
 export default function UsageModeModal({ open, current, required = false, onClose, onSave }) {
   const [choice, setChoice] = useState(current || "");
@@ -30,7 +30,7 @@ export default function UsageModeModal({ open, current, required = false, onClos
       // The first time it has to be answered; later it can be closed.
       dismissible={!required}
       onClose={onClose}
-      title="How will you use Every Penni?"
+      title="How will you use Loonly?"
     >
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <fieldset className="space-y-2.5">

@@ -87,8 +87,8 @@ export default function TaxProfileModal({ open, profile, onClose, onSave }) {
           <p>
             {registered
               ? selected
-                ? `You add ${taxLabel(selected)} to your invoices. Every Penni will suggest it when you log income.`
-                : "Pick your province so Every Penni knows which rate you charge."
+                ? `You add ${taxLabel(selected)} to your invoices. Loonly will suggest it when you log income.`
+                : "Pick your province so Loonly knows which rate you charge."
               : `You don't charge GST/HST yet. You have to register once your income passes ${thresholdLabel} in four consecutive quarters.`}
           </p>
         </div>

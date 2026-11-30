@@ -26,7 +26,7 @@ import Logo from "../components/ui/Logo";
 // Everything else is labelled as coming, so the page never promises a feature
 // that isn't there.
 
-// The three ways to use the app (same as the "How will you use Every Penni?"
+// The three ways to use the app (same as the "How will you use Loonly?"
 // question after sign-up).
 const AUDIENCES = [
   {
@@ -109,7 +109,7 @@ const FAQ = [
   },
   {
     q: "Does it replace my accountant?",
-    a: "No. Every Penni keeps your records tidy so your accountant (or your tax software) has less to chase. The GST/HST and T2125 numbers are estimates from what you've logged, not tax or legal advice.",
+    a: "No. Loonly keeps your records tidy so your accountant (or your tax software) has less to chase. The GST/HST and T2125 numbers are estimates from what you've logged, not tax or legal advice.",
   },
   {
     q: "Does it work in my province?",
@@ -166,7 +166,7 @@ export default function LandingPage({ onGetStarted, onLogIn }) {
               Track every dollar. Be ready for tax time.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-stone-600 dark:text-stone-300">
-              Every Penni keeps your income and expenses in one place, tells you when you need a
+              Loonly keeps your income and expenses in one place, tells you when you need a
               GST/HST number, and has your T2125 numbers ready for your accountant. Just tracking
               personal spending? That's free.
             </p>
@@ -207,7 +207,7 @@ export default function LandingPage({ onGetStarted, onLogIn }) {
             <SectionTitle
               eyebrow="Who it's for"
               title="One app, however you earn"
-              body="When you sign up, tell Every Penni how you use it. It only shows what you need, and you can change it any time."
+              body="When you sign up, tell Loonly how you use it. It only shows what you need, and you can change it any time."
             />
             <div className="mt-10 grid gap-5 md:grid-cols-3">
               {AUDIENCES.map((a) => (
@@ -259,7 +259,7 @@ export default function LandingPage({ onGetStarted, onLogIn }) {
           <SectionTitle
             eyebrow="Pricing"
             title="Free during early access"
-            body="Every feature is free while Every Penni is in early access. This is the plan for later, in Canadian dollars."
+            body="Every feature is free while Loonly is in early access. This is the plan for later, in Canadian dollars."
           />
           <div className="mt-10 grid gap-5 md:grid-cols-2">
             <PriceCard
@@ -339,8 +339,8 @@ export default function LandingPage({ onGetStarted, onLogIn }) {
 
       <footer className="border-t border-stone-200 dark:border-stone-800">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between dark:text-stone-400">
-          <p>© {new Date().getFullYear()} Every Penni. Made in Canada.</p>
-          <p>Every Penni helps you keep records. It isn't tax or legal advice.</p>
+          <p>© {new Date().getFullYear()} Loonly. Made in Canada.</p>
+          <p>Loonly helps you keep records. It isn't tax or legal advice.</p>
           <p className="flex gap-4">
             <a href="#privacy" className="hover:text-stone-800 hover:underline dark:hover:text-stone-200">
               Privacy
