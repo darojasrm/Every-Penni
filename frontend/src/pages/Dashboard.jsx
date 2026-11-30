@@ -11,6 +11,8 @@ import {
   getIncomes,
   updateExpense,
   updateIncome,
+  deleteAccount,
+  exportMyData,
   getProfile,
   getTaxSummary,
   saveProfile,
@@ -33,7 +35,8 @@ import T2125Page from "./T2125Page";
 import { chargedTax } from "../utils/tax";
 import { usageFeatures } from "../utils/usage";
 import UsageModeModal from "../components/UsageModeModal";
-import { exportExpensesToCsv, exportIncomesToCsv } from "../utils/exportCsv";
+import { downloadMyData, exportExpensesToCsv, exportIncomesToCsv } from "../utils/exportCsv";
+import DeleteAccountModal from "../components/DeleteAccountModal";
 import { businessAmount } from "../utils/business";
 import { DATE_FILTERS, getRangeForFilter, toLocalDateString } from "../utils/dates";
 
@@ -94,13 +97,14 @@ const KINDS = {
 };
 
 export default function Dashboard() {
-  const { token } = useContext(AuthContext);
+  const { token, logout } = useContext(AuthContext);
   const { showToast } = useToast();
 
   // { province, gst_hst_registered, usage_mode } once loaded; null while loading or if it failed.
   const [profile, setProfile] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const features = usageFeatures(profile?.usage_mode);
 
   // Which list is shown.
@@ -253,6 +257,26 @@ export default function Dashboard() {
     });
   };
 
+  const handleDownloadData = async () => {
+    const data = await exportMyData(token);
+    if (data?.error) {
+      showToast(data.error, { tone: "error" });
+      return;
+    }
+    downloadMyData(data);
+    showToast("Your data was downloaded");
+  };
+
+  const handleDeleteAccount = async (password) => {
+    const data = await deleteAccount(password, token);
+    if (data?.error) return { error: data.error };
+    setDeleteOpen(false);
+    logout();
+    // The toast lives above the dashboard, so it stays visible after logging out.
+    showToast("Your account and all its data were deleted.");
+    return {};
+  };
+
   const periodLabel = DATE_FILTERS.find((f) => f.value === dateFilter)?.label || "";
   const openAdd = (kind) => setForm({ kind, item: null });
 
@@ -311,6 +335,8 @@ export default function Dashboard() {
         onOpenTaxProfile={() => setProfileOpen(true)}
         onOpenT2125={() => setPage("t2125")}
         onOpenUsage={() => setUsageOpen(true)}
+        onDownloadData={handleDownloadData}
+        onDeleteAccount={() => setDeleteOpen(true)}
         usageMode={profile?.usage_mode}
         showBusiness={features.business}
       />
@@ -487,6 +513,13 @@ export default function Dashboard() {
           if (!firstTime) showToast("Saved. Nothing you've logged was deleted.");
           return {};
         }}
+      />
+      <DeleteAccountModal
+        key={deleteOpen ? "delete-open" : "delete-closed"}
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onDelete={handleDeleteAccount}
+        onDownload={handleDownloadData}
       />
     </div>
   );

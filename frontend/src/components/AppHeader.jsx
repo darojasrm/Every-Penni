@@ -1,5 +1,16 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { FileText, Landmark, LogOut, Moon, Plus, SlidersHorizontal, Sun } from "lucide-react";
+import {
+  Download,
+  FileText,
+  Landmark,
+  LogOut,
+  Moon,
+  Plus,
+  Scale,
+  SlidersHorizontal,
+  Sun,
+  Trash2,
+} from "lucide-react";
 import { usageLabel } from "../utils/usage";
 import Logo from "./ui/Logo";
 import { AuthContext } from "../context/AuthContext";
@@ -12,6 +23,8 @@ export default function AppHeader({
   onOpenTaxProfile,
   onOpenT2125,
   onOpenUsage,
+  onDownloadData,
+  onDeleteAccount,
   usageMode,
   showBusiness = true,
 }) {
@@ -40,6 +53,8 @@ export default function AppHeader({
             onOpenTaxProfile={onOpenTaxProfile}
             onOpenT2125={onOpenT2125}
             onOpenUsage={onOpenUsage}
+            onDownloadData={onDownloadData}
+            onDeleteAccount={onDeleteAccount}
             usageMode={usageMode}
             showBusiness={showBusiness}
           />
@@ -49,7 +64,15 @@ export default function AppHeader({
   );
 }
 
-function AccountMenu({ onOpenTaxProfile, onOpenT2125, onOpenUsage, usageMode, showBusiness }) {
+function AccountMenu({
+  onOpenTaxProfile,
+  onOpenT2125,
+  onOpenUsage,
+  onDownloadData,
+  onDeleteAccount,
+  usageMode,
+  showBusiness,
+}) {
   const { userEmail, logout } = useContext(AuthContext);
   const { darkMode, toggleDarkMode } = useContext(ThemeContext);
   const [open, setOpen] = useState(false);
@@ -137,6 +160,23 @@ function AccountMenu({ onOpenTaxProfile, onOpenT2125, onOpenUsage, usageMode, sh
               </button>
             </>
           )}
+          <div className="my-1 border-t border-stone-100 dark:border-stone-800" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onDownloadData();
+            }}
+            className={itemClass}
+          >
+            <Download size={16} />
+            Download my data
+          </button>
+          <a href="#privacy" role="menuitem" onClick={() => setOpen(false)} className={itemClass}>
+            <Scale size={16} />
+            Privacy and terms
+          </a>
           <button type="button" role="menuitem" onClick={toggleDarkMode} className={itemClass}>
             {darkMode ? <Sun size={16} /> : <Moon size={16} />}
             {darkMode ? "Light mode" : "Dark mode"}
@@ -149,6 +189,18 @@ function AccountMenu({ onOpenTaxProfile, onOpenT2125, onOpenUsage, usageMode, sh
           >
             <LogOut size={16} />
             Log out
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              onDeleteAccount();
+            }}
+            className={`${itemClass} text-red-600 dark:text-red-400`}
+          >
+            <Trash2 size={16} />
+            Delete account
           </button>
         </div>
       )}
