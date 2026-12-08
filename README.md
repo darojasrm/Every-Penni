@@ -4,7 +4,9 @@ Personal finance for Canadian freelancers and side hustlers. Loonly keeps busine
 money apart from day one and does the Canadian tax maths: expenses, income, GST/HST and a yearly
 T2125 summary in one place.
 
-**Live demo:** [every-penni.vercel.app](https://every-penni.vercel.app/)
+**Live app:** [every-penni.vercel.app](https://every-penni.vercel.app/) ·
+**[Try the demo](https://every-penni.vercel.app/?demo)**, no sign-up needed: it opens a private
+account with sample data that is deleted after 24 hours.
 
 ![Loonly dashboard in light mode](./screenshots/dashboard-light.png)
 
@@ -48,11 +50,13 @@ T2125 summary in one place.
 
 ## API
 
-All routes except `/auth` need a JWT in the `Authorization` header.
+All routes except `/auth` need a JWT in the `Authorization` header. `POST /auth/demo` creates a
+short-lived demo account (rate-limited to 5 per hour per IP) and deletes demo accounts older than
+24 hours.
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST /auth/register`, `POST /auth/login` |
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/demo` |
 | Expenses | `GET`, `POST /expenses`, `PUT`, `DELETE /expenses/:id` |
 | Income | `GET`, `POST /incomes`, `PUT`, `DELETE /incomes/:id` |
 | Categories | `GET /categories` |
