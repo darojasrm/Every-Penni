@@ -4,7 +4,11 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
 import { rateLimit } from "../middleware/rateLimit.js";
-import { isValidEmail } from "../utils/validate.js";
+import { isValidDate, isValidEmail } from "../utils/validate.js";
+import {
+  createDemoAccount,
+  deleteExpiredDemoAccounts,
+} from "../demo/createDemoAccount.js";
 
 dotenv.config();
 const router = express.Router();
@@ -23,6 +27,24 @@ const authLimiter = rateLimit({
   max: 10,
   message: "Too many attempts. Please wait a few minutes and try again.",
 });
+
+// 5 demo accounts per hour per IP, so the demo can't be used to fill the database.
+const demoLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: "Too many demo accounts from this connection. Please try again in an hour.",
+});
+
+// The visitor's own date (YYYY-MM-DD), so demo data isn't dated "tomorrow" when
+// the server's UTC clock has already passed midnight. Only trusted within a day
+// of the server's date; otherwise the server's date is used.
+const demoToday = (value) => {
+  const now = new Date();
+  if (!isValidDate(value)) return now;
+  const [y, m, d] = value.split("-").map(Number);
+  const local = new Date(y, m - 1, d);
+  return Math.abs(local - now) <= 36 * 60 * 60 * 1000 ? local : now;
+};
 
 const normalizeEmail = (email) =>
   typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -122,6 +144,26 @@ router.post("/login", authLimiter, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Server error" });
+  }
+});
+
+// DEMO: a fresh account with sample data, signed in straight away.
+// Old demo accounts are cleaned up first, so no scheduled job is needed.
+router.post("/demo", demoLimiter, async (req, res) => {
+  try {
+    await deleteExpiredDemoAccounts(pool);
+    const user = await createDemoAccount(pool, demoToday(req.body?.today));
+
+    const token = jwt.sign(
+      { id: user.id, email: user.email, demo: true },
+      process.env.JWT_SECRET,
+      { expiresIn: JWT_EXPIRES_IN },
+    );
+
+    res.status(201).json({ token });
+  } catch (err) {
+    console.error("Demo account error:", err);
+    res.status(500).json({ error: "Couldn't open the demo. Please try again." });
   }
 });
 

@@ -121,7 +121,7 @@ const FAQ = [
   },
 ];
 
-export default function LandingPage({ onGetStarted, onLogIn }) {
+export default function LandingPage({ onGetStarted, onLogIn, onTryDemo, demoLoading, demoError }) {
   const { darkMode, toggleDarkMode } = useContext(ThemeContext);
 
   return (
@@ -180,12 +180,24 @@ export default function LandingPage({ onGetStarted, onLogIn }) {
                 Create your free account
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
-              <a
-                href="#features"
-                className="inline-flex items-center justify-center rounded-lg border border-stone-300 px-5 py-3 font-medium text-stone-700 hover:bg-white dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
+              <button
+                type="button"
+                onClick={onTryDemo}
+                disabled={demoLoading}
+                className="inline-flex items-center justify-center rounded-lg border border-stone-300 px-5 py-3 font-medium text-stone-700 hover:bg-white disabled:cursor-wait disabled:opacity-70 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
               >
-                See what it does
-              </a>
+                {demoLoading ? "Opening the demo…" : "Try the demo"}
+              </button>
+            </div>
+
+            <div aria-live="polite" className="mt-3 text-sm">
+              {demoLoading && (
+                <p className="text-stone-500 dark:text-stone-400">
+                  Setting up a demo account with sample data. If the server was asleep, this can
+                  take up to a minute.
+                </p>
+              )}
+              {demoError && <p className="text-red-600 dark:text-red-400">{demoError}</p>}
             </div>
 
             <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-stone-500 dark:text-stone-400">

@@ -56,6 +56,8 @@ export const AuthProvider = ({ children }) => {
         logout,
         sessionExpired,
         userEmail: token ? readClaims(token)?.email || "" : "",
+        // Demo accounts carry demo: true in their token (see POST /auth/demo).
+        isDemo: token ? readClaims(token)?.demo === true : false,
       }}
     >
       {children}

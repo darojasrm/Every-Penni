@@ -43,6 +43,11 @@ export const register = (data) =>
 export const login = (data) =>
   request("/auth/login", { method: "POST", body: data });
 
+// Opens a fresh demo account with sample data. `today` is the visitor's local
+// date (YYYY-MM-DD), so the sample data lines up with their calendar.
+export const startDemo = (today) =>
+  request("/auth/demo", { method: "POST", body: { today } });
+
 export const getExpenses = (token, filters = {}) => {
   const params = new URLSearchParams();
 
