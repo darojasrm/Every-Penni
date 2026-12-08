@@ -1,108 +1,106 @@
 # Loonly
 
-A full-stack personal finance tracking application built to help users manage expenses, visualize spending habits, and organize transactions by category.
+Personal finance for Canadian freelancers and side hustlers. Loonly keeps business and personal
+money apart from day one and does the Canadian tax maths: expenses, income, GST/HST and a yearly
+T2125 summary in one place.
 
-## Live Demo
+**Live demo:** [every-penni.vercel.app](https://every-penni.vercel.app/)
 
-🚀 [https://every-penni.vercel.app/](https://every-penni.vercel.app/)
+![Loonly dashboard in light mode](./screenshots/dashboard-light.png)
 
-## GitHub Repository
+## Features
 
-🔗 [https://github.com/darojasrm/Every-Penni](https://github.com/darojasrm/Every-Penni)
+- **Three ways to use it.** Personal spending only, self-employed, or both a job and a side
+  business. The dashboard shows only what applies.
+- **Expenses** marked as business, personal or partly business (for example, a phone bill that is
+  40% business).
+- **Income tracking** with what you earned versus what you spent each month.
+- **GST/HST card:** how close you are to the $30,000 registration limit, quarter by quarter.
+- **T2125 summary:** business expenses for the year, grouped by tax line.
+- **Monthly budget** with a progress ring, and spending compared with last month.
+- **Filters** by category and date range.
+- **CSV export**, a full data download and account deletion.
+- **Dark mode**, a privacy policy and terms of use.
 
----
+![Loonly dashboard in dark mode](./screenshots/dashboard-dark.png)
 
-# Features
+## Engineering decisions
 
-- 🔐 JWT Authentication
-- 📊 Expense analytics dashboard
-- 🥧 Category-based pie charts
-- 📈 Spending trends visualization
-- 🏷️ Expense categories with color badges
-- 🔎 Category filtering
-- ✏️ Edit and delete expenses
-- 📱 Responsive mobile-first design
-- ☁️ Full production deployment
+- **Business share per expense.** Each expense stores how much of it is business, so the T2125
+  picks up only that part.
+- **Dates as plain `YYYY-MM-DD` end to end.** This avoids the classic bug where a date shifts by one
+  day because of time zones.
+- **Defensive API.** Input validation on every route, rate-limited login and sign-up, and a strict
+  CORS allow-list.
+- **Re-runnable SQL migrations.** Schema changes live in `db/migrations/` and are safe to apply
+  twice.
+- **Plain SQL, no ORM.** Queries use `pg` with parameters, and sort columns come from an allow-list
+  to prevent SQL injection.
 
----
+## Tech stack
 
-# Tech Stack
+| Layer | Tools |
+| --- | --- |
+| Frontend | React 19, Vite, Tailwind CSS, Lucide icons |
+| Backend | Node.js, Express 5, JWT, bcrypt |
+| Database | PostgreSQL (Neon in production) |
+| Hosting | Vercel (frontend), Render (API) |
 
-## Frontend
+## API
 
-- React
-- Vite
-- Tailwind CSS
-- Recharts
-- Context API
+All routes except `/auth` need a JWT in the `Authorization` header.
 
-## Backend
+| Area | Endpoints |
+| --- | --- |
+| Auth | `POST /auth/register`, `POST /auth/login` |
+| Expenses | `GET`, `POST /expenses`, `PUT`, `DELETE /expenses/:id` |
+| Income | `GET`, `POST /incomes`, `PUT`, `DELETE /incomes/:id` |
+| Categories | `GET /categories` |
+| Budgets | `GET`, `POST /budgets` |
+| Tax | `GET /tax/summary`, `GET /tax/t2125` |
+| Profile | `GET`, `PUT`, `DELETE /profile`, `GET /profile/export` |
 
-- Node.js
-- Express
-- JWT Authentication
-- PostgreSQL
-
-## Database & Deployment
-
-- Neon PostgreSQL
-- Render
-- Vercel
-
----
-
-# Screenshots
-
-## Authentication
-
-![Auth Page](./screenshots/auth-page.png)
-
-## Dashboard
-
-![Dashboard](./screenshots/dashboard.png)
-
-## Charts & Analytics
-
-![Charts](./screenshots/charts.png)
-
-## Mobile View
-
-![Mobile View](./screenshots/mobile-view.png)
-
----
-
-# Project Structure
+## Project structure
 
 ```text
-Every-Penni/
 ├── backend/
+│   ├── server.js          # Express app, CORS, routes
+│   └── src/
+│       ├── routes/        # One file per API area
+│       ├── middleware/    # JWT auth and rate limiting
+│       └── utils/         # Input validation
 ├── frontend/
+│   └── src/
+│       ├── pages/         # Landing, auth, dashboard, T2125, legal
+│       ├── components/    # Dashboard cards, forms and modals
+│       ├── context/       # Auth, theme and toast state
+│       └── utils/         # Dates, money, tax and CSV helpers
 ├── db/
-├── screenshots/
-├── README.md
-└── .gitignore
+│   ├── schema.sql
+│   ├── seed.sql
+│   └── migrations/        # 001 … 007, each safe to re-run
+└── screenshots/
 ```
 
----
+## Running locally
 
-# Local Development Setup
+### 1. Database
 
-## 1. Clone the repository
+Create a PostgreSQL database and run, in order:
 
-```bash
-git clone https://github.com/darojasrm/Every-Penni.git
-```
+1. `db/schema.sql`
+2. `db/seed.sql`
 
----
+For an existing database, apply the files in `db/migrations/` in order. Each one is safe to re-run.
 
-## 2. Backend setup
+### 2. Backend
 
 ```bash
 cd backend
 npm install
 ```
 
-Create a `.env` file inside `backend/`:
+Create `backend/.env`:
 
 ```env
 DATABASE_URL=your_database_url
@@ -116,24 +114,20 @@ CORS_ALLOW_VERCEL_PREVIEWS=true   # also allow this project's Vercel preview URL
 JWT_EXPIRES_IN=1h
 ```
 
-The server refuses to start without `JWT_SECRET`.
-
-Start backend:
+The server refuses to start without `JWT_SECRET`. Then:
 
 ```bash
 npm start
 ```
 
----
-
-## 3. Frontend setup
+### 3. Frontend
 
 ```bash
 cd frontend
 npm install
 ```
 
-Create a `.env.local` file inside `frontend/`:
+Create `frontend/.env.local`:
 
 ```env
 VITE_API_URL=http://localhost:3000
@@ -143,36 +137,18 @@ VITE_CURRENCY=CAD
 VITE_LOCALE=en-CA
 ```
 
-Start frontend:
+Then:
 
 ```bash
 npm run dev
 ```
 
----
+## Next steps
 
-# Database Setup
+- Automated tests for the API and the tax calculations
+- Recurring expenses
 
-Run the SQL files inside the `db/` folder in this order:
+## Author
 
-1. `schema.sql`
-2. `seed.sql`
-
-For an existing database, apply the files in `db/migrations/` in order. Each one is safe to re-run.
-
----
-
-# Future Improvements
-
-- 📅 Date range filtering
-- 💰 Budget tracking system
-- 📤 CSV export
-- 🧠 Smart spending insights
-- 🌙 Dark mode
-- 📥 Recurring expenses
-
----
-
-# Author
-
-Created by Daniel Rojas Barco.
+Built by Daniel Rojas Barco · [Portfolio](https://daniel-rojas-dev.vercel.app/) ·
+[LinkedIn](https://www.linkedin.com/in/daniel-rojas-developer) · [GitHub](https://github.com/darojasrm)
