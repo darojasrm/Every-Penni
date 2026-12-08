@@ -20,6 +20,7 @@ import {
 import { AuthContext } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import AppHeader from "../components/AppHeader";
+import DemoBanner from "../components/DemoBanner";
 import MonthMoney from "../components/MonthMoney";
 import MonthSummary from "../components/MonthSummary";
 import BudgetRing from "../components/BudgetRing";
@@ -340,6 +341,8 @@ export default function Dashboard() {
         usageMode={profile?.usage_mode}
         showBusiness={features.business}
       />
+
+      <DemoBanner />
 
       {page === "t2125" ? (
         <T2125Page key={reloadCount} onBack={() => setPage("dashboard")} />
